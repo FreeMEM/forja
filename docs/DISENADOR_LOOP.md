@@ -81,7 +81,7 @@ Commits con "(lo pidió Jose)". Nada hacia fuera: ni push a main de Forja, ni re
   pruebas de la extensión; captura.
 - [x] T8. Documentación (ayuda de Forja, README, CHANGELOG, `docs/MUI_EDITOR.md` de Dash) con "(lo pidió Jose)".
 - [x] T9. Aviso a jefe-dash: commits, qué se probó, borrador para Jose.
-- [x] T10. (castellano; el inglés, pendiente) (Lo pidió el usuario, 22/11) Un vídeo demostrativo nuevo de Forja con todas sus características, el
+- [x] T10. (Lo pidió el usuario, 22/11) Un vídeo demostrativo nuevo de Forja con todas sus características, el
   diseñador incluido. Con `tools/video` y lo de la memoria "Vídeo de Forja" (voz del usuario en pegaso). Sin
   publicarlo: se le manda al usuario.
 
@@ -130,3 +130,7 @@ Commits con "(lo pidió Jose)". Nada hacia fuera: ni push a main de Forja, ni re
   Borrar; se ejecuta y se usa) y capítulo del Taller 3D (juego-forja; robot de SantiDarkG, con su crédito). Grabado
   con main de Forja d7f4197 (0.9) desde el worktree ~/Projects/forja-video (rama video-09, solo para grabar). Toma
   es09b sin fallos; salida09/forja-es.mp4 (15:10). Inglés: pendiente (ver arriba).
+- 2026-11-22 T10 hecho: salida09/forja-es.mp4 (15:10) y forja-en.mp4 (14:59), Forja 0.9 (main d7f4197), tomas es09b y
+  en09b sin fallos, OCR limpio. El Taller 3D, acercado. Inglés: nombres de la plantilla inglesa en guion09 y respuestas
+  del copiloto en ~/.cache/video-forja/guiones_en. Visto: el copiloto (Inferencia) solo cuenta "bien:"/"FALLO" en las
+  pruebas, también con el catálogo inglés.
