@@ -223,6 +223,7 @@ Main
                 tecla(T_TAB, 0)
             end
             input_click((Int(p[6]) + Int(p[8])) / 2, (Int(p[7]) + Int(p[9])) / 2, 0)
+            ver("un clic en el Label de la vista lo elige y da el teclado a la vista", hasta_estado(8, "1") and elegido() == "Level/Tiempo", quieto()[0] + " / " + elegido())
             d0 = Int(estado(3))
             tecla(T_DERECHA, 0)
             tecla(T_DERECHA, 0)

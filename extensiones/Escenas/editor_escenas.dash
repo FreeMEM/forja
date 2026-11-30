@@ -181,6 +181,8 @@ var arr_hay_marco: Bool = false
 var arr_caja: [Int] = [0, 0, 0, 0]    # el marco del nodo al empezar
 var solo_marco: Bool = false
 var solo_estado: Bool = false
+var fuente_grande: Int = 0
+var fuente_pequena: Int = 0
 var dibujos: Int = 0             # cuántas veces se ha pintado entero (para las pruebas)
 # el doble clic
 var ultimo_clic: Int = -1
@@ -873,6 +875,21 @@ end
 func dibujar(x: Int, y: Int, ancho: Int, alto: Int)
     tema_preparar()
     gfx_mode(0)
+    # en la pantalla pequeña, la letra de 9: caben más filas en el árbol y el inspector
+    if fuente_grande == 0
+        fuente_grande = fuente_panel
+        fuente_pequena = font_open("helvetica.font", 9)
+        if fuente_pequena == 0
+            fuente_pequena = fuente_panel
+        end
+    end
+    if not (mui_canvas_updating() and (solo_marco or solo_estado))
+        pequena = disposicion == 1 or (disposicion == 0 and (ancho < 800 or alto < 400))
+    end
+    fuente_panel = fuente_grande
+    if pequena
+        fuente_panel = fuente_pequena
+    end
     usar_panel(0)
     alto_fila = font_height() + 3
     e = actual()
@@ -891,7 +908,6 @@ func dibujar(x: Int, y: Int, ancho: Int, alto: Int)
     if e == nil
         return
     end
-    pequena = disposicion == 1 or (disposicion == 0 and (ancho < 800 or alto < 400))
     ya = dibujar_pestanas(e, x, y, ancho)
     yb = dibujar_barra(e, x, ya, ancho)
     ae = font_height() + 4
@@ -2246,6 +2262,15 @@ func clic_vista(e: Escena, mx: Int, my: Int, teclas: Int)
     if herramienta == 1 and s > 0
         i = s
     end
+    # doble clic en un nodo: su fichero en su editor (un mapa en Mapas, una imagen en Sprites, una escena aquí)
+    doble = i >= 0 and ultimo_clic_nodo == e.lista[i].id and time_ms() - ultimo_clic_ms_vista < 500
+    ultimo_clic_ms_vista = time_ms()
+    if i >= 0
+        ultimo_clic_nodo = e.lista[i].id
+    end
+    if doble and abrir_fichero_de(e, i)
+        return
+    end
     if i >= 0
         if e.lista[i].id != e.elegido
             elegir(e, i)
@@ -2267,6 +2292,33 @@ func clic_vista(e: Escena, mx: Int, my: Int, teclas: Int)
         elegir(e, 0)
     end
     redibujar()
+end
+
+var ultimo_clic_nodo: Int = -1
+var ultimo_clic_ms_vista: Int = 0
+
+func abrir_fichero_de(e: Escena, i: Int) -> Bool
+    n = e.lista[i]
+    f = ""
+    if n.tipo == "TileMap"
+        f = json_str(es_prop(n, "file"))
+    elif n.tipo == "Sprite2D" or n.tipo == "AnimatedSprite2D" or n.tipo == "HardwareSprite2D"
+        f = json_str(es_prop(n, "image"))
+    elif n.tipo == "Instance"
+        editar(es_absoluta(e, json_get_str(n.resto, "scene")))
+        return true
+    end
+    if f == ""
+        return false
+    end
+    arr_modo = 0
+    if not forja_abrir(es_absoluta(e, f), 1)
+        avisar(hueco(tr(621, "Forja no abre %1: ¿está activa la extensión Sprites o Mapas?"), f), 1)
+        redibujar()
+    else
+        avisar(hueco(tr(622, "%1, en su editor: al guardarlo allí, la vista lo pinta otra vez."), f), 0)
+    end
+    return true
 end
 
 func razon_herramienta(n: Nodo) -> String
@@ -2989,6 +3041,15 @@ func tecla_inspector(e: Escena, k: Int, l: String, q: Int) -> Bool
         cambiado()
         return true
     end
+    # escribir sobre una fila la empieza a escribir (lo escrito sustituye al valor)
+    if l != "" and l != " " and str_code(l, 0) > 32 and in_editable(f)
+        empezar_fila(e, in_fila)
+        if ed_activo
+            ed_tecla(k, l)
+            redibujar()
+        end
+        return true
+    end
     return false
 end
 
@@ -3072,7 +3133,11 @@ func guardar_en(e: Escena, ruta0: String) -> Bool
         b = es_sin_extension(es_base(ruta))
         if b != ""
             e.raiz.nombre = str_upper(b[0:1]) + b[1:]
+            json_set(e.doc, "name", json_string(e.raiz.nombre))
         end
+    end
+    if nueva
+        json_set(e.doc, "name", json_string(e.raiz.nombre))
     end
     if not es_escribir(e, ruta)
         avisar(es_error, 1)
@@ -3154,9 +3219,21 @@ end
 # La orden Escena de Fragua: junto al editor, o en el camino de órdenes
 func orden_escena() -> String
     if file_exists("PROGDIR:Escena")
-        return "PROGDIR:Escena"
+        return "\"" + ruta_real("PROGDIR:Escena") + "\""
     end
     return "Escena"
+end
+
+# Una ruta con PROGDIR: como la ve otro programa (una orden lanzada no tiene nuestro PROGDIR:)
+func ruta_real(ruta: String) -> String
+    if str_starts(str_upper(ruta), "PROGDIR:")
+        r = file_real_path(ruta)
+        if r != ""
+            return r
+        end
+        return es_cajon(program_path()) + ruta[8:]
+    end
+    return ruta
 end
 
 # El .dash de cada escena del cajón que lo tenga más viejo que su .escena (o que no lo tenga); false si alguna no
@@ -3186,7 +3263,7 @@ func generar_cajon(e: Escena, cajon: String) -> Bool
                 k = k + 1
             end
             if fd < fechas[i]
-                sal = run_capture(orden_escena() + " API \"" + es_api_ruta + "\" \"" + cajon + nom + "\"", 60000)
+                sal = run_capture(orden_escena() + " API \"" + ruta_real(es_api_ruta) + "\" \"" + cajon + nom + "\"", 60000)
                 if run_rc() != 0
                     texto_err = str_trim(sal)
                     if run_rc() == -1 or texto_err == "" or str_contains(str_lower(texto_err), "unknown command") or str_contains(str_lower(texto_err), "desconocid")
@@ -3874,6 +3951,8 @@ Main
                 if ev != 0 and evento(ev)
                     salir = true
                 end
+                # (la ráfaga de deshacer cuenta desde que acabó de atender, no desde que empezó)
+                es_rafaga_tocar()
                 s = forja_suceso(-1)
                 while s != "" and not salir
                     if suceso()

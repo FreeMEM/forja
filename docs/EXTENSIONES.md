@@ -14,6 +14,8 @@ junto al proyecto). `extensiones/Inferencia` (el copiloto, que habla con Inferen
 cambio antes de aceptarlo, `SUGERENCIA` y un panel abajo con el resultado de la prueba que escribe.
 `extensiones/Sprites` y `extensiones/Mapas` (los editores de sprites y de mapas de tiles) abren sus tipos de fichero en
 una ventana suya y hacen ficheros nuevos (`tipos`, `nuevo`, `GUARDADO`, `SINGUARDAR`, `COMPILAR fichero`).
+`extensiones/Escenas` (el editor de escenas de Fragua, `docs/ESCENAS_UX.md`) abre los `.escena` igual, y además
+llama a otro programa (la orden `Escena` de Fragua) antes de `EJECUTAR`.
 `extensiones/Demos` (copper, MOD, pistas de sincronía y medidor) escribe en el código del editor (`TEXTO`, `CAMBIAR`,
 `INSERTAR`) y habla además con otro programa, la demo en marcha.
 

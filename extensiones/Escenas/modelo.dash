@@ -683,7 +683,10 @@ end
 # Guarda: en un fichero nuevo y luego le cambia el nombre, para que un disco lleno no deje sin la escena buena
 func es_escribir(e: Escena, ruta: String) -> Bool
     es_error = ""
-    json_set(e.doc, "name", json_string(e.raiz.nombre))
+    # (el nombre de la escena es el de su función, scene_x: no cambia al renombrar la raíz)
+    if json_get_str(e.doc, "name") == ""
+        json_set(e.doc, "name", json_string(e.raiz.nombre))
+    end
     t = latin1_to_utf8(es_texto(e))
     tmp = ruta + ".nueva"
     if not file_write_text(tmp, t)
@@ -795,6 +798,13 @@ end
 
 func es_apuntar(e: Escena, que: String)
     es_apuntar_clave(e, que, "")
+end
+
+# Tras atender un evento: la pausa de la ráfaga cuenta desde aquí (pintar no es una pausa del usuario)
+func es_rafaga_tocar()
+    if _es_rafaga_clave != ""
+        _es_rafaga_ms = time_ms()
+    end
 end
 
 # Corta la ráfaga: el siguiente cambio es un paso aparte

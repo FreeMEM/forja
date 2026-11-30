@@ -497,7 +497,7 @@ struct MapaVista
     capas: Int
 end
 
-const VS_MAPA_ID = 8      # los tilemap de Dash de la vista: del 8 en adelante (Mapas usa del 0 al 3)
+const VS_MAPA_ID = 0      # los tilemap de Dash de la vista: del 0 al 7 (Dash tiene 8; Mapas es otro programa)
 var vs_mapas: [MapaVista] = []
 
 func vs_mapa(ruta: String) -> MapaVista
@@ -885,6 +885,65 @@ func vs_dibujar(e: Escena, x: Int, y: Int, ancho: Int, alto: Int, ver_formas: Bo
     vs_ms = time_ms() - t0
 end
 
+# Los objetos del mapa (jugador, enemigos, monedas): con la imagen de la escena que pone su clase (spawn), o una caja
+# con la inicial de la clase. Se ven, no se eligen: se mueven en el editor de Mapas
+func _vs_pintar_objetos(e: Escena, i: Int, n: Nodo, m: MapaVista, calidad: Int)
+    sp = es_prop(n, "spawn")
+    # van al padre del mapa (como los pone Fragua)
+    p = e.padre[i]
+    ox = 0
+    oy = 0
+    if p >= 0
+        ox = es_gx(e, p)
+        oy = es_gy(e, p)
+    end
+    k = e.zoom
+    j = 0
+    while j < tilemap_objects(m.id)
+        clase = tilemap_object_kind(m.id, j)
+        x = ox + tilemap_object_x(m.id, j)
+        y = oy + tilemap_object_y(m.id, j)
+        pintado = false
+        escena = json_str(json_get(sp, clase))
+        if escena != "" and calidad != VS_CAJAS
+            sub = vs_subescena(es_absoluta(e, escena))
+            if sub != nil
+                k2 = 1
+                while k2 < sub.lista.length
+                    mm = sub.lista[k2]
+                    tm = mm.tipo
+                    if (tm == "Sprite2D" or tm == "AnimatedSprite2D") and json_str(es_prop(mm, "image")) != ""
+                        im2 = vs_imagen(es_absoluta(sub, json_str(es_prop(mm, "image"))))
+                        if im2.s != nil
+                            vs_caja(sub, k2)
+                            f = es_prop_int(mm, "frame", 0)
+                            if tm == "AnimatedSprite2D"
+                                f = _vs_primer_fotograma(mm)
+                            end
+                            _vs_pintar_imagen(im2, f, vs_px(e, x + vs_r[0] - es_x(sub.raiz)), vs_py(e, y + vs_r[1] - es_y(sub.raiz)), k * vs_pw, k * vs_ph, calidad == VS_FIEL)
+                            pintado = true
+                        end
+                    end
+                    k2 = k2 + 1
+                end
+            end
+        end
+        if not pintado
+            gfx_pen(tema.cursor)
+            if escena == ""
+                gfx_pen(tema.tenue)
+            end
+            x1 = vs_px(e, x)
+            y1 = vs_py(e, y)
+            vs_marco(x1, y1, vs_px(e, x + m.tile) - 1, vs_py(e, y + m.tile) - 1)
+            if clase != ""
+                vs_texto(x1 + 2, y1 + 1, str_upper(clase[0:1]))
+            end
+        end
+        j = j + 1
+    end
+end
+
 func _vs_pintar_nodo(e: Escena, i: Int, n: Nodo, bx1: Int, by1: Int, bx2: Int, by2: Int, calidad: Int, tenue: Bool, ver_formas: Bool)
     t = n.tipo
     k = e.zoom
@@ -899,6 +958,9 @@ func _vs_pintar_nodo(e: Escena, i: Int, n: Nodo, bx1: Int, by1: Int, bx2: Int, b
         gfx_pen(tema.tenue)
         vs_marco(bx1, by1, bx2, by2)
         vs_texto(bx1 + 2, by1 + 2, n.nombre)
+        if m != nil
+            _vs_pintar_objetos(e, i, n, m, calidad)
+        end
         return
     end
     if t == "CollisionShape2D"
@@ -967,12 +1029,19 @@ func _vs_pintar_nodo(e: Escena, i: Int, n: Nodo, bx1: Int, by1: Int, bx2: Int, b
         return
     end
     if t == "Label" and not tenue
-        gfx_pen(tema.texto)
         texto = json_str(es_prop(n, "prefix")) + json_str(es_prop(n, "text"))
         if json_str(es_prop(n, "bind")) != ""
             texto = texto + "0"
         end
-        vs_texto(bx1, by1, texto)
+        if texto != ""
+            gfx_pen(tema.texto)
+            vs_texto(bx1, by1, texto)
+            return
+        end
+        # sin texto: su nombre en tenue, para que se vea dónde está
+        gfx_pen(tema.tenue)
+        vs_marco_trazos(bx1, by1, bx2, by2)
+        vs_texto(bx1 + 1, by1, n.nombre)
         return
     end
     if t == "Node" or t == "Node2D" or t == "Camera2D" or t == "Timer" or t == "AudioPlayer"
