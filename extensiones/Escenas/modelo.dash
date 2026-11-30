@@ -420,16 +420,16 @@ end
 # Pone la escena desde su JSON (al leer y al deshacer); false si no vale
 func _es_desde_json(e: Escena, j: Json) -> Bool
     if j == nil or j.kind != JSON_OBJECT
-        es_error = tr(300, "No es una escena: no es un objeto JSON.")
+        es_error = tr(1300, "No es una escena: no es un objeto JSON.")
         return false
     end
     if json_get_int(j, "fragua") != 1
-        es_error = tr(301, "No es una escena de Fragua (le falta \"fragua\": 1), o es de una versión más nueva.")
+        es_error = tr(1301, "No es una escena de Fragua (le falta \"fragua\": 1), o es de una versión más nueva.")
         return false
     end
     r = json_get(j, "root")
     if r == nil or r.kind != JSON_OBJECT
-        es_error = tr(302, "La escena no tiene nodo raíz (\"root\").")
+        es_error = tr(1302, "La escena no tiene nodo raíz (\"root\").")
         return false
     end
     doc = json_object()
@@ -534,16 +534,16 @@ func es_leer(ruta: String) -> Escena
     es_error = ""
     t = file_read_text(ruta)
     if t == nil
-        es_error = hueco(tr(303, "No se puede leer %1."), ruta)
+        es_error = hueco(tr(1303, "No se puede leer %1."), ruta)
         return nil
     end
     if str_contains(t, "\n<<<<<<< ") or str_starts(t, "<<<<<<< ")
-        es_error = tr(304, "El fichero tiene un conflicto de git sin resolver: no se puede abrir como escena. Ábrelo como texto en Forja.")
+        es_error = tr(1304, "El fichero tiene un conflicto de git sin resolver: no se puede abrir como escena. Ábrelo como texto en Forja.")
         return nil
     end
     j = json_parse(utf8_to_latin1(t))
     if j == nil
-        es_error = hueco(tr(305, "No es JSON válido: %1"), json_error())
+        es_error = hueco(tr(1305, "No es JSON válido: %1"), json_error())
         return nil
     end
     e = es_nueva("X")
@@ -691,16 +691,16 @@ func es_escribir(e: Escena, ruta: String) -> Bool
     tmp = ruta + ".nueva"
     if not file_write_text(tmp, t)
         file_delete(tmp)
-        es_error = hueco(tr(306, "No se puede escribir %1 (¿disco lleno o protegido?). La escena del disco sigue como estaba."), ruta)
+        es_error = hueco(tr(1306, "No se puede escribir %1 (¿disco lleno o protegido?). La escena del disco sigue como estaba."), ruta)
         return false
     end
     if file_exists(ruta) and not file_delete(ruta)
         file_delete(tmp)
-        es_error = hueco(tr(307, "No se puede cambiar %1: ¿está protegido?"), ruta)
+        es_error = hueco(tr(1307, "No se puede cambiar %1: ¿está protegido?"), ruta)
         return false
     end
     if not file_rename(tmp, ruta)
-        es_error = hueco(tr(306, "No se puede escribir %1 (¿disco lleno o protegido?). La escena del disco sigue como estaba."), ruta)
+        es_error = hueco(tr(1306, "No se puede escribir %1 (¿disco lleno o protegido?). La escena del disco sigue como estaba."), ruta)
         return false
     end
     e.ruta = ruta
@@ -792,7 +792,7 @@ func es_apuntar_clave(e: Escena, que: String, clave: String)
     e.version = _es_version
     while e.deshacer.length > 1 and _es_bytes(e.deshacer) > ES_MAX_DESHACER_BYTES
         e.deshacer.remove(0)
-        es_aviso_deshacer = tr(308, "La pila de deshacer está llena: se olvidan los pasos más viejos.")
+        es_aviso_deshacer = tr(1308, "La pila de deshacer está llena: se olvidan los pasos más viejos.")
     end
 end
 

@@ -90,7 +90,7 @@ func rc_dato(e: Escena, nombre: String) -> String
         if m == nil
             return "?"
         end
-        return "#{m.ancho}x#{m.alto} " + tr(600, "tiles")
+        return "#{m.ancho}x#{m.alto} " + tr(1600, "tiles")
     elif rc_pagina == RC_SONIDOS
         return "#{(file_size(ruta) + 1023) / 1024} K"
     end

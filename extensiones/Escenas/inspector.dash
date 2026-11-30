@@ -45,9 +45,9 @@ func in_hacer_filas(e: Escena, n: Nodo, pagina: Int)
         return
     end
     if pagina == IN_PAG_PROP
-        _in_fila("@name", "name", tr(400, "nombre"), "Name", nil)
+        _in_fila("@name", "name", tr(1400, "nombre"), "Name", nil)
         if n.tipo == "Instance"
-            _in_fila("@scene", "scene", tr(401, "escena"), "Scene", nil)
+            _in_fila("@scene", "scene", tr(1401, "escena"), "Scene", nil)
         end
         comunes = json_get(es_api, "common_props")
         _in_titulo("Node")
@@ -70,8 +70,8 @@ func in_hacer_filas(e: Escena, n: Nodo, pagina: Int)
                 i = i + 1
             end
         end
-        _in_titulo(tr(402, "Grupos"))
-        _in_fila("@groups", "groups", tr(403, "grupos"), "Groups", nil)
+        _in_titulo(tr(1402, "Grupos"))
+        _in_fila("@groups", "groups", tr(1403, "grupos"), "Groups", nil)
     elif pagina == IN_PAG_COMP
         bs = json_get(n.resto, "behaviors")
         i = 0
@@ -91,7 +91,7 @@ func in_hacer_filas(e: Escena, n: Nodo, pagina: Int)
             i = i + 1
         end
         if json_length(bs) == 0
-            _in_fila("i:", tr(404, "Sin comportamientos."), "", "Info", nil)
+            _in_fila("i:", tr(1404, "Sin comportamientos."), "", "Info", nil)
         end
     elif pagina == IN_PAG_EVEN
         evs = json_get(n.resto, "events")
@@ -101,12 +101,12 @@ func in_hacer_filas(e: Escena, n: Nodo, pagina: Int)
             i = i + 1
         end
         if json_length(evs) == 0
-            _in_fila("i:", tr(405, "Sin eventos."), "", "Info", nil)
+            _in_fila("i:", tr(1405, "Sin eventos."), "", "Info", nil)
         end
-        _in_fila("i:", tr(406, "La hoja de eventos llega en la fase 5: hoy se ven aquí y se cambian en el fichero."), "", "Info", nil)
+        _in_fila("i:", tr(1406, "La hoja de eventos llega en la fase 5: hoy se ven aquí y se cambian en el fichero."), "", "Info", nil)
     else
-        _in_fila("@script", "script", tr(407, "script"), "Script", nil)
-        _in_fila("i:", tr(408, "El nombre de un struct del juego que cumple Script (Player, Enemy). Su código va en un .dash tuyo: Forja no lo toca."), "", "Info", nil)
+        _in_fila("@script", "script", tr(1407, "script"), "Script", nil)
+        _in_fila("i:", tr(1408, "El nombre de un struct del juego que cumple Script (Player, Enemy). Su código va en un .dash tuyo: Forja no lo toca."), "", "Info", nil)
     end
     for f in in_filas
         f.cambiada = in_cambiada(n, f)
@@ -413,14 +413,14 @@ func in_poner_texto(e: Escena, n: Nodo, f: Fila, t0: String) -> Bool
     in_mensaje = ""
     t = str_trim(t0)
     tipo = f.tipo
-    que = hueco2(tr(410, "cambiar %1 de %2"), f.etiqueta, n.nombre)
+    que = hueco2(tr(1410, "cambiar %1 de %2"), f.etiqueta, n.nombre)
     if tipo == "Name"
         if t == ""
-            in_mensaje = tr(411, "Un nodo necesita nombre.")
+            in_mensaje = tr(1411, "Un nodo necesita nombre.")
             return false
         end
         if str_contains(t, "/")
-            in_mensaje = tr(412, "Un nombre no lleva \"/\": separa los nodos en las rutas.")
+            in_mensaje = tr(1412, "Un nombre no lleva \"/\": separa los nodos en las rutas.")
             return false
         end
         i = es_por_id(e, n.id)
@@ -428,10 +428,10 @@ func in_poner_texto(e: Escena, n: Nodo, f: Fila, t0: String) -> Bool
         if t == n.nombre
             return true
         end
-        _in_apuntar(e, hueco2(tr(413, "renombrar %1 a %2"), n.nombre, libre))
+        _in_apuntar(e, hueco2(tr(1413, "renombrar %1 a %2"), n.nombre, libre))
         n.nombre = libre
         if libre != t
-            in_mensaje = hueco(tr(414, "Ya hay un hermano con ese nombre: se llama %1."), libre)
+            in_mensaje = hueco(tr(1414, "Ya hay un hermano con ese nombre: se llama %1."), libre)
         end
         return true
     end
@@ -449,7 +449,7 @@ func in_poner_texto(e: Escena, n: Nodo, f: Fila, t0: String) -> Bool
     end
     if tipo == "Script"
         if t != "" and not _in_es_nombre(t)
-            in_mensaje = tr(415, "El script es el nombre de un struct de Dash: letras, cifras y _, sin espacios.")
+            in_mensaje = tr(1415, "El script es el nombre de un struct de Dash: letras, cifras y _, sin espacios.")
             return false
         end
         _in_apuntar(e, que)
@@ -462,7 +462,7 @@ func in_poner_texto(e: Escena, n: Nodo, f: Fila, t0: String) -> Bool
     end
     if tipo == "Scene"
         if t == ""
-            in_mensaje = tr(416, "Una instancia necesita su escena (.escena).")
+            in_mensaje = tr(1416, "Una instancia necesita su escena (.escena).")
             return false
         end
         _in_apuntar(e, que)
@@ -473,23 +473,23 @@ func in_poner_texto(e: Escena, n: Nodo, f: Fila, t0: String) -> Bool
     if tipo == "Int" or tipo == "Color"
         x = in_entero(t)
         if not in_num_bien
-            in_mensaje = tr(417, "Eso no es un número entero.")
+            in_mensaje = tr(1417, "Eso no es un número entero.")
             return false
         end
         if json_has(f.def, "min") and x < json_get_int(f.def, "min")
             x = json_get_int(f.def, "min")
-            in_mensaje = hueco(tr(418, "Fuera de rango: se queda en %1."), "#{x}")
+            in_mensaje = hueco(tr(1418, "Fuera de rango: se queda en %1."), "#{x}")
         end
         if json_has(f.def, "max") and x > json_get_int(f.def, "max")
             x = json_get_int(f.def, "max")
-            in_mensaje = hueco(tr(418, "Fuera de rango: se queda en %1."), "#{x}")
+            in_mensaje = hueco(tr(1418, "Fuera de rango: se queda en %1."), "#{x}")
         end
         v = json_int(x)
     elif tipo == "Fixed"
         s = str_replace(t, ",", ".")
         v = json_number(s)
         if v == nil
-            in_mensaje = tr(419, "Eso no es un número (con punto para los decimales: 2.5).")
+            in_mensaje = tr(1419, "Eso no es un número (con punto para los decimales: 2.5).")
             return false
         end
         # se guarda como lo escribiría Fragua: sin ceros de sobra
@@ -510,14 +510,14 @@ func in_poner_texto(e: Escena, n: Nodo, f: Fila, t0: String) -> Bool
                 if p != ""
                     x = in_entero(p)
                     if not in_num_bien
-                        in_mensaje = hueco(tr(420, "Se esperan %1 números enteros separados por espacios."), "#{cuantos}")
+                        in_mensaje = hueco(tr(1420, "Se esperan %1 números enteros separados por espacios."), "#{cuantos}")
                         return false
                     end
                     json_push(a, json_int(x))
                 end
             end
             if json_length(a) != cuantos
-                in_mensaje = hueco(tr(420, "Se esperan %1 números enteros separados por espacios."), "#{cuantos}")
+                in_mensaje = hueco(tr(1420, "Se esperan %1 números enteros separados por espacios."), "#{cuantos}")
                 return false
             end
             v = a
@@ -525,7 +525,7 @@ func in_poner_texto(e: Escena, n: Nodo, f: Fila, t0: String) -> Bool
     elif tipo == "Animations" or tipo == "Spawn"
         v = json_parse(t)
         if v == nil or v.kind != JSON_OBJECT
-            in_mensaje = tr(421, "Se espera un objeto JSON: {\"walk\": {\"frames\": [0, 1], \"speed\": 8}}")
+            in_mensaje = tr(1421, "Se espera un objeto JSON: {\"walk\": {\"frames\": [0, 1], \"speed\": 8}}")
             return false
         end
     else
@@ -566,7 +566,7 @@ end
 
 # Como in_poner_texto, pero las pulsaciones seguidas en la misma fila son un solo paso de deshacer
 func in_poner_texto_rafaga(e: Escena, n: Nodo, f: Fila, t: String)
-    es_apuntar_clave(e, hueco2(tr(410, "cambiar %1 de %2"), f.etiqueta, n.nombre), "fila:#{n.id}:" + f.clave)
+    es_apuntar_clave(e, hueco2(tr(1410, "cambiar %1 de %2"), f.etiqueta, n.nombre), "fila:#{n.id}:" + f.clave)
     _in_saltar_apunte = true
     in_poner_texto(e, n, f, t)
     _in_saltar_apunte = false
@@ -582,13 +582,13 @@ end
 
 func in_casilla(e: Escena, n: Nodo, f: Fila)
     v = in_valor(n, f)
-    es_apuntar(e, hueco2(tr(410, "cambiar %1 de %2"), f.etiqueta, n.nombre))
+    es_apuntar(e, hueco2(tr(1410, "cambiar %1 de %2"), f.etiqueta, n.nombre))
     _in_poner(n, f, json_bool(not json_true(v)))
 end
 
 func in_bit(e: Escena, n: Nodo, f: Fila, bit: Int)
     v = json_num(in_valor(n, f)) ^ (1 << bit)
-    es_apuntar(e, hueco2(tr(410, "cambiar %1 de %2"), f.etiqueta, n.nombre))
+    es_apuntar(e, hueco2(tr(1410, "cambiar %1 de %2"), f.etiqueta, n.nombre))
     _in_poner(n, f, json_int(v))
 end
 
@@ -597,6 +597,6 @@ func in_fabrica(e: Escena, n: Nodo, f: Fila)
     if not in_cambiada(n, f)
         return
     end
-    es_apuntar(e, hueco2(tr(422, "devolver %1 de %2 al de fábrica"), f.etiqueta, n.nombre))
+    es_apuntar(e, hueco2(tr(1422, "devolver %1 de %2 al de fábrica"), f.etiqueta, n.nombre))
     _in_poner(n, f, nil)
 end

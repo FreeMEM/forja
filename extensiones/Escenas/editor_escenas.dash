@@ -222,7 +222,7 @@ func avisar(t: String, tipo: Int)
     mensaje = t
     mensaje_tipo = tipo
     if tipo == 1
-        forja_aviso_tipo(tr(1, "Escenas") + ": " + t, 1)
+        forja_aviso_tipo(tr(1001, "Escenas") + ": " + t, 1)
     end
 end
 
@@ -235,7 +235,7 @@ end
 func poner_titulo()
     e = actual()
     if abierta and e != nil
-        t = tr(1, "Escenas") + ": " + e.nombre
+        t = tr(1001, "Escenas") + ": " + e.nombre
         if es_cambiada(e)
             t = t + " *"
         end
@@ -266,12 +266,12 @@ func poner_menu_deshacer()
     end
     d = es_que_deshacer(e)
     r = es_que_rehacer(e)
-    t = tr(20, "Deshacer")
+    t = tr(1020, "Deshacer")
     if d != ""
         t = t + ": " + d
     end
     mui_set_text(menu_deshacer, t)
-    t = tr(21, "Rehacer")
+    t = tr(1021, "Rehacer")
     if r != ""
         t = t + ": " + r
     end
@@ -343,52 +343,52 @@ func calcular_avisos(e: Escena)
         n = e.lista[i]
         t = n.tipo
         if (t == "Body2D" or t == "Area2D" or t == "StaticBody2D") and not _tiene_hijo(e, i, "CollisionShape2D")
-            avisos.push(Aviso(i, hueco(tr(500, "%1 sin forma de choque: no chocará con nada."), t), "caja", tr(501, "Añadir una caja")))
+            avisos.push(Aviso(i, hueco(tr(1500, "%1 sin forma de choque: no chocará con nada."), t), "caja", tr(1501, "Añadir una caja")))
         end
         if t == "Sprite2D" or t == "AnimatedSprite2D" or t == "HardwareSprite2D"
             img = json_str(es_prop(n, "image"))
             if img == ""
-                avisos.push(Aviso(i, tr(502, "Sin imagen: no se verá."), "imagen", tr(503, "Elegir imagen...")))
+                avisos.push(Aviso(i, tr(1502, "Sin imagen: no se verá."), "imagen", tr(1503, "Elegir imagen...")))
             elif vs_imagen(es_absoluta(e, img)).s == nil
-                avisos.push(Aviso(i, hueco(tr(504, "Falta el fichero %1 (o no es un IFF que se pueda leer)."), img), "imagen", tr(505, "Buscar...")))
+                avisos.push(Aviso(i, hueco(tr(1504, "Falta el fichero %1 (o no es un IFF que se pueda leer)."), img), "imagen", tr(1505, "Buscar...")))
             end
         end
         if t == "AnimatedSprite2D"
             auto = json_str(es_prop(n, "autoplay"))
             if auto != "" and json_get(es_prop(n, "animations"), auto) == nil
-                avisos.push(Aviso(i, hueco(tr(506, "Al empezar pone la animación %1, que no tiene."), auto), "sin_autoplay", tr(507, "No poner ninguna")))
+                avisos.push(Aviso(i, hueco(tr(1506, "Al empezar pone la animación %1, que no tiene."), auto), "sin_autoplay", tr(1507, "No poner ninguna")))
             end
         end
         if t == "TileMap"
             f = json_str(es_prop(n, "file"))
             if f == ""
-                avisos.push(Aviso(i, tr(508, "Sin mapa (.fmap): no se verá."), "mapa", tr(509, "Elegir mapa...")))
+                avisos.push(Aviso(i, tr(1508, "Sin mapa (.fmap): no se verá."), "mapa", tr(1509, "Elegir mapa...")))
             elif not file_exists(es_absoluta(e, f))
-                avisos.push(Aviso(i, hueco(tr(504, "Falta el fichero %1 (o no es un IFF que se pueda leer)."), f), "mapa", tr(505, "Buscar...")))
+                avisos.push(Aviso(i, hueco(tr(1504, "Falta el fichero %1 (o no es un IFF que se pueda leer)."), f), "mapa", tr(1505, "Buscar...")))
             end
         end
         if t == "Camera2D"
             tg = json_str(es_prop(n, "target"))
             if tg == ""
-                avisos.push(Aviso(i, tr(510, "La cámara no sigue a ningún nodo: se queda quieta."), "elegir", tr(511, "Elegir nodo")))
+                avisos.push(Aviso(i, tr(1510, "La cámara no sigue a ningún nodo: se queda quieta."), "elegir", tr(1511, "Elegir nodo")))
             elif es_buscar_ruta(e, 0, tg) < 0 and not lo_pone_un_mapa(e, tg)
-                avisos.push(Aviso(i, hueco(tr(512, "La cámara sigue a %1, que no está en la escena."), tg), "elegir", tr(511, "Elegir nodo")))
+                avisos.push(Aviso(i, hueco(tr(1512, "La cámara sigue a %1, que no está en la escena."), tg), "elegir", tr(1511, "Elegir nodo")))
             end
         end
         if t == "CollisionShape2D" and e.padre[i] >= 0
             pt = e.lista[e.padre[i]].tipo
             if pt != "Body2D" and pt != "Area2D" and pt != "StaticBody2D"
-                avisos.push(Aviso(i, tr(513, "Esta forma no es de ningún cuerpo ni área: no hace nada. Muévela dentro de uno (Alt + flechas)."), "", ""))
+                avisos.push(Aviso(i, tr(1513, "Esta forma no es de ningún cuerpo ni área: no hace nada. Muévela dentro de uno (Alt + flechas)."), "", ""))
             end
         end
         if t == "Instance"
             sc = json_get_str(n.resto, "scene")
             if sc == "" or not file_exists(es_absoluta(e, sc))
-                avisos.push(Aviso(i, hueco(tr(514, "Falta la escena %1."), sc), "escena", tr(505, "Buscar...")))
+                avisos.push(Aviso(i, hueco(tr(1514, "Falta la escena %1."), sc), "escena", tr(1505, "Buscar...")))
             end
         end
         if es_api != nil and t != "Instance" and api_nodo(t) == nil
-            avisos.push(Aviso(i, hueco(tr(515, "Fragua no tiene nodos %1: se guarda tal cual, pero no se puede jugar."), t), "", ""))
+            avisos.push(Aviso(i, hueco(tr(1515, "Fragua no tiene nodos %1: se guarda tal cual, pero no se puede jugar."), t), "", ""))
         end
         i = i + 1
     end
@@ -431,9 +431,9 @@ func arreglar(e: Escena, a: Aviso)
     n = e.lista[a.nodo]
     elegir(e, a.nodo)
     if a.arreglo == "caja"
-        es_apuntar(e, hueco(tr(520, "añadir una caja a %1"), n.nombre))
+        es_apuntar(e, hueco(tr(1520, "añadir una caja a %1"), n.nombre))
         anadir_forma(e, a.nodo)
-        avisar(tr(521, "Hecho: una caja del tamaño de su imagen (o de 16 x 16). Se ajusta en su inspector."), 2)
+        avisar(tr(1521, "Hecho: una caja del tamaño de su imagen (o de 16 x 16). Se ajusta en su inspector."), 2)
         cambiado()
     elif a.arreglo == "imagen"
         pedir_fichero(e, n, "p:image", "Image")
@@ -442,7 +442,7 @@ func arreglar(e: Escena, a: Aviso)
     elif a.arreglo == "escena"
         pedir_fichero(e, n, "@scene", "Scene")
     elif a.arreglo == "sin_autoplay"
-        es_apuntar(e, hueco(tr(522, "quitar la animación de partida de %1"), n.nombre))
+        es_apuntar(e, hueco(tr(1522, "quitar la animación de partida de %1"), n.nombre))
         json_remove(n.props, "autoplay")
         cambiado()
     elif a.arreglo == "elegir"
@@ -485,7 +485,7 @@ end
 # F8: al siguiente nodo con un aviso
 func siguiente_aviso(e: Escena)
     if avisos.length == 0
-        avisar(tr(523, "No hay avisos en esta escena."), 2)
+        avisar(tr(1523, "No hay avisos en esta escena."), 2)
         redibujar()
         return
     end
@@ -535,7 +535,7 @@ func anadir_nodo(e: Escena, tipo: String, hermano: Bool)
     end
     padre = padre_para(e, s, hermano)
     n = es_nodo(tipo, es_nombre_libre(e, padre, tipo, -1))
-    es_apuntar(e, hueco(tr(530, "añadir %1"), tipo))
+    es_apuntar(e, hueco(tr(1530, "añadir %1"), tipo))
     if padre != s
         # tras el elegido
         p = e.lista[padre]
@@ -568,22 +568,22 @@ func anadir_nodo(e: Escena, tipo: String, hermano: Bool)
         i = es_por_id(e, n.id)
     end
     elegir(e, i)
-    avisar(hueco(tr(531, "Añadido: %1. F2 le cambia el nombre."), n.nombre), 2)
+    avisar(hueco(tr(1531, "Añadido: %1. F2 le cambia el nombre."), n.nombre), 2)
     cambiado()
 end
 
 func instanciar(e: Escena)
     if e.ruta == ""
-        avisar(tr(532, "Guarda la escena primero: las escenas de dentro se nombran desde su cajón."), 1)
+        avisar(tr(1532, "Guarda la escena primero: las escenas de dentro se nombran desde su cajón."), 1)
         redibujar()
         return
     end
-    if not file_open_dialog(tr(533, "Escena que se pone dentro"), "#?.escena")
+    if not file_open_dialog(tr(1533, "Escena que se pone dentro"), "#?.escena")
         return
     end
     ruta = file_fullpath()
     if str_lower(ruta) == str_lower(e.ruta)
-        avisar(tr(534, "Una escena no puede estar dentro de sí misma."), 1)
+        avisar(tr(1534, "Una escena no puede estar dentro de sí misma."), 1)
         redibujar()
         return
     end
@@ -603,7 +603,7 @@ func instanciar(e: Escena)
     end
     n = es_nodo("Instance", es_nombre_libre(e, padre, otra.raiz.nombre, -1))
     json_set(n.resto, "scene", json_string(es_relativa(e, ruta)))
-    es_apuntar(e, hueco(tr(535, "poner la escena %1"), es_base(ruta)))
+    es_apuntar(e, hueco(tr(1535, "poner la escena %1"), es_base(ruta)))
     e.lista[padre].hijos.push(n)
     e.lista[padre].abierto = true
     if vs_w > 0
@@ -631,14 +631,14 @@ end
 func quitar(e: Escena)
     s = es_por_id(e, e.elegido)
     if s <= 0
-        avisar(tr(540, "La raíz no se quita: es la escena. Para empezar de cero, Escena > Nueva."), 1)
+        avisar(tr(1540, "La raíz no se quita: es la escena. Para empezar de cero, Escena > Nueva."), 1)
         redibujar()
         return
     end
     n = e.lista[s]
     p = e.padre[s]
     k = _sitio(e, s)
-    es_apuntar(e, hueco(tr(541, "quitar %1"), n.nombre))
+    es_apuntar(e, hueco(tr(1541, "quitar %1"), n.nombre))
     e.lista[p].hijos.remove(k)
     # se elige el de después, o el de antes, o el padre
     hs = e.lista[p].hijos
@@ -649,14 +649,14 @@ func quitar(e: Escena)
     else
         e.elegido = e.lista[p].id
     end
-    avisar(hueco(tr(542, "Quitado %1 (Amiga-Z lo vuelve a poner)."), n.nombre), 0)
+    avisar(hueco(tr(1542, "Quitado %1 (Amiga-Z lo vuelve a poner)."), n.nombre), 0)
     cambiado()
 end
 
 func duplicar(e: Escena)
     s = es_por_id(e, e.elegido)
     if s <= 0
-        avisar(tr(543, "La raíz no se duplica: elige un nodo de dentro."), 1)
+        avisar(tr(1543, "La raíz no se duplica: elige un nodo de dentro."), 1)
         redibujar()
         return
     end
@@ -664,10 +664,10 @@ func duplicar(e: Escena)
     p = e.padre[s]
     copia = es_nodo_de_texto(es_nodo_json(n))
     copia.nombre = es_nombre_libre(e, p, n.nombre, -1)
-    es_apuntar(e, hueco(tr(544, "duplicar %1"), n.nombre))
+    es_apuntar(e, hueco(tr(1544, "duplicar %1"), n.nombre))
     e.lista[p].hijos.insert(_sitio(e, s) + 1, copia)
     e.elegido = copia.id
-    avisar(hueco(tr(545, "Duplicado: %1."), copia.nombre), 2)
+    avisar(hueco(tr(1545, "Duplicado: %1."), copia.nombre), 2)
     cambiado()
 end
 
@@ -681,7 +681,7 @@ func copiar(e: Escena, cortar: Bool)
     if cortar
         quitar(e)
     else
-        avisar(hueco(tr(546, "Copiado %1: Amiga-V lo pega dentro del nodo elegido."), n.nombre), 0)
+        avisar(hueco(tr(1546, "Copiado %1: Amiga-V lo pega dentro del nodo elegido."), n.nombre), 0)
         redibujar()
     end
 end
@@ -694,7 +694,7 @@ func pegar(e: Escena)
     end
     n = es_nodo_de_texto(t)
     if n == nil
-        avisar(tr(547, "No hay ningún nodo copiado."), 1)
+        avisar(tr(1547, "No hay ningún nodo copiado."), 1)
         redibujar()
         return
     end
@@ -706,7 +706,7 @@ func pegar(e: Escena)
         s = 0
     end
     n.nombre = es_nombre_libre(e, s, n.nombre, -1)
-    es_apuntar(e, hueco(tr(548, "pegar %1"), n.nombre))
+    es_apuntar(e, hueco(tr(1548, "pegar %1"), n.nombre))
     e.lista[s].hijos.push(n)
     e.lista[s].abierto = true
     e.elegido = n.id
@@ -727,7 +727,7 @@ func mover_orden(e: Escena, d: Int)
         return
     end
     n = hs[k]
-    es_apuntar_clave(e, hueco(tr(549, "mover %1 en el árbol"), n.nombre), "orden:#{n.id}")
+    es_apuntar_clave(e, hueco(tr(1549, "mover %1 en el árbol"), n.nombre), "orden:#{n.id}")
     hs.remove(k)
     hs.insert(k2, n)
     cambiado()
@@ -749,7 +749,7 @@ func mover_nivel(e: Escena, salir: Bool)
     sitio = -1
     if salir
         if p <= 0
-            avisar(tr(550, "Ya está en lo más alto: la escena tiene una sola raíz."), 1)
+            avisar(tr(1550, "Ya está en lo más alto: la escena tiene una sola raíz."), 1)
             redibujar()
             return
         end
@@ -757,18 +757,18 @@ func mover_nivel(e: Escena, salir: Bool)
         sitio = _sitio(e, p) + 1
     else
         if k == 0
-            avisar(tr(551, "No tiene un hermano antes en el que meterse."), 1)
+            avisar(tr(1551, "No tiene un hermano antes en el que meterse."), 1)
             redibujar()
             return
         end
         nuevo = es_por_id(e, e.lista[p].hijos[k - 1].id)
         if not puede_hijos(e.lista[nuevo])
-            avisar(tr(552, "Una escena de dentro no admite hijos: ábrela para cambiarla."), 1)
+            avisar(tr(1552, "Una escena de dentro no admite hijos: ábrela para cambiarla."), 1)
             redibujar()
             return
         end
     end
-    es_apuntar(e, hueco(tr(549, "mover %1 en el árbol"), n.nombre))
+    es_apuntar(e, hueco(tr(1549, "mover %1 en el árbol"), n.nombre))
     destino = e.lista[nuevo]
     e.lista[p].hijos.remove(k)
     n.nombre = es_nombre_libre_en(destino, n.nombre, n.id)
@@ -811,7 +811,7 @@ end
 
 func empezar_eligiendo(clave: String)
     in_eligiendo = clave
-    avisar(tr(560, "Haz clic en el nodo (en el árbol o en la vista). Esc no cambia nada."), 0)
+    avisar(tr(1560, "Haz clic en el nodo (en el árbol o en la vista). Esc no cambia nada."), 0)
     redibujar()
 end
 
@@ -833,7 +833,7 @@ func acabar_eligiendo(e: Escena, i: Int)
     for f in in_filas
         if f.clave == clave
             in_poner_texto(e, n, f, r)
-            avisar(hueco2(tr(561, "%1 sigue a %2."), n.nombre, r), 2)
+            avisar(hueco2(tr(1561, "%1 sigue a %2."), n.nombre, r), 2)
         end
     end
     cambiado()
@@ -841,29 +841,29 @@ end
 
 func pedir_fichero(e: Escena, n: Nodo, clave: String, tipo: String)
     patron = "#?"
-    titulo = tr(570, "Fichero")
+    titulo = tr(1570, "Fichero")
     if tipo == "Image"
         patron = SP_PATRON
-        titulo = tr(571, "Imagen (IFF del editor de sprites)")
+        titulo = tr(1571, "Imagen (IFF del editor de sprites)")
     elif tipo == "Sound"
         patron = "#?.(8svx|iff|snd)"
-        titulo = tr(572, "Sonido (8SVX)")
+        titulo = tr(1572, "Sonido (8SVX)")
     elif tipo == "Music"
         patron = "#?.(mod|#?)"
-        titulo = tr(573, "Música (MOD)")
+        titulo = tr(1573, "Música (MOD)")
     elif tipo == "Map"
         patron = "#?.fmap"
-        titulo = tr(574, "Mapa (.fmap del editor de mapas)")
+        titulo = tr(1574, "Mapa (.fmap del editor de mapas)")
     elif tipo == "Scene"
         patron = "#?.escena"
-        titulo = tr(575, "Escena")
+        titulo = tr(1575, "Escena")
     end
     if not file_open_dialog(titulo, patron)
         return
     end
     ruta = es_relativa(e, file_fullpath())
     if e.ruta == ""
-        avisar(tr(576, "La escena no se ha guardado: la ruta va entera. Al guardarla en el mismo cajón, ponla otra vez."), 0)
+        avisar(tr(1576, "La escena no se ha guardado: la ruta va entera. Al guardarla en el mismo cajón, ponla otra vez."), 0)
     end
     in_hacer_filas(e, n, e.pagina)
     for f in in_filas
@@ -1015,7 +1015,7 @@ func dibujar_pestanas(e: Escena, x: Int, y: Int, ancho: Int) -> Int
     if pequena
         # los paneles que se turnan (Tab)
         bx = x + ancho - 4
-        nombres = [tr(30, "Árbol"), tr(31, "Insp."), tr(32, "Rec.")]
+        nombres = [tr(1030, "Árbol"), tr(1031, "Insp."), tr(1630, "Rec.")]
         k = 2
         while k >= 0
             w = font_text_width(nombres[k]) + 12
@@ -1049,7 +1049,7 @@ func dibujar_barra(e: Escena, x: Int, y: Int, ancho: Int) -> Int
     bx = x + 4
     by = y + 2
     # las cuatro herramientas: con icono y, en la grande, su nombre y su tecla
-    nombres = [tr(40, "Elegir"), tr(41, "Mover"), tr(42, "Girar"), tr(43, "Escalar")]
+    nombres = [tr(1040, "Elegir"), tr(1041, "Mover"), tr(1042, "Girar"), tr(1043, "Escalar")]
     letras = ["Q", "W", "E", "R"]
     k = 0
     while k < 4
@@ -1079,18 +1079,18 @@ func dibujar_barra(e: Escena, x: Int, y: Int, ancho: Int) -> Int
         bx = boton_auto(bx, by, h - 2, "G", e.ver_rejilla, A_REJILLA)
         bx = boton_auto(bx, by, h - 2, "S", e.iman, A_IMAN)
     else
-        bx = boton_auto(bx, by, h - 2, tr(44, "Rejilla") + " #{e.rejilla} G", e.ver_rejilla, A_REJILLA)
-        bx = boton_auto(bx, by, h - 2, tr(45, "Imán S"), e.iman, A_IMAN)
+        bx = boton_auto(bx, by, h - 2, tr(1044, "Rejilla") + " #{e.rejilla} G", e.ver_rejilla, A_REJILLA)
+        bx = boton_auto(bx, by, h - 2, tr(1045, "Imán S"), e.iman, A_IMAN)
     end
     bx = bx + 6
-    capa = tr(46, "Todas")
+    capa = tr(1046, "Todas")
     if e.capa != -9999
         capa = "#{e.capa}"
     end
     if pequena
         bx = boton_auto(bx, by, h - 2, "z:" + capa, e.capa != -9999, A_CAPA)
     else
-        bx = boton_auto(bx, by, h - 2, tr(47, "Capa: ") + capa, e.capa != -9999, A_CAPA)
+        bx = boton_auto(bx, by, h - 2, tr(1047, "Capa: ") + capa, e.capa != -9999, A_CAPA)
     end
     bx = boton_auto(bx, by, h - 2, "-", false, A_ZOOM_MENOS)
     gfx_pen(tema.texto)
@@ -1100,8 +1100,8 @@ func dibujar_barra(e: Escena, x: Int, y: Int, ancho: Int) -> Int
     bx = boton_auto(bx, by, h - 2, "+", false, A_ZOOM_MAS)
     # a la derecha: probar y jugar
     jx = x + ancho - 4
-    tj = tr(48, "Jugar F5")
-    tp = tr(49, "Probar F6")
+    tj = tr(1048, "Jugar F5")
+    tp = tr(1049, "Probar F6")
     if pequena
         tj = "F5"
         tp = "F6"
@@ -1181,7 +1181,7 @@ func dibujar_arbol(e: Escena, x: Int, y: Int, w: Int, h: Int)
     # buscar
     valor = buscar
     if valor == ""
-        valor = tr(50, "Buscar (/)")
+        valor = tr(1050, "Buscar (/)")
     end
     campo(x + 4, y + 3, x + w - 5, y + 3 + fh, "buscar", valor, buscar == "")
     bt(x + 4, y + 3, x + w - 5, y + 3 + fh, A_BUSCAR)
@@ -1190,9 +1190,9 @@ func dibujar_arbol(e: Escena, x: Int, y: Int, w: Int, h: Int)
     bh = font_height() + 6
     yb = y + h - bh - 3
     tw = (w - 14) / 3
-    boton(x + 4, yb, x + 4 + tw - 1, yb + bh - 1, tr(51, "+ Nodo"), false, false, A_NODO)
-    boton(x + 6 + tw, yb, x + 6 + 2 * tw - 1, yb + bh - 1, tr(52, "Escena"), false, false, A_INSTANCIA)
-    boton(x + 8 + 2 * tw, yb, x + w - 5, yb + bh - 1, tr(53, "Quitar"), false, false, A_QUITAR)
+    boton(x + 4, yb, x + 4 + tw - 1, yb + bh - 1, tr(1051, "+ Nodo"), false, false, A_NODO)
+    boton(x + 6 + tw, yb, x + 6 + 2 * tw - 1, yb + bh - 1, tr(1052, "Escena"), false, false, A_INSTANCIA)
+    boton(x + 8 + 2 * tw, yb, x + w - 5, yb + bh - 1, tr(1053, "Quitar"), false, false, A_QUITAR)
     ar_filas = filas_arbol(e)
     cuantas = (yb - 4 - y0) / fh
     if cuantas < 1
@@ -1221,7 +1221,7 @@ func dibujar_arbol(e: Escena, x: Int, y: Int, w: Int, h: Int)
     end
     if ar_filas.length == 0
         gfx_pen(tema.tenue)
-        texto_en(x + 8, y0, tr(54, "Ningún nodo casa con la búsqueda."), w - 12)
+        texto_en(x + 8, y0, tr(1054, "Ningún nodo casa con la búsqueda."), w - 12)
     end
     k = ar_desde
     while k < ar_filas.length and k < ar_desde + cuantas
@@ -1337,13 +1337,13 @@ func dibujar_inspector(e: Escena, x: Int, y: Int, w: Int, h: Int)
     tipo = n.tipo
     corto = api_corto(api_nodo(n.tipo))
     if n.tipo == "Instance"
-        corto = tr(60, "escena de dentro")
+        corto = tr(1060, "escena de dentro")
     end
     gfx_pen(tema.tenue)
     texto_en(x + 6, y + 4 + font_height() + 1, tipo + "  " + corto, w - 12)
     # las páginas
     py = y + 8 + 2 * font_height()
-    nombres = [tr(61, "Prop."), tr(62, "Comp."), tr(63, "Event."), tr(64, "Script")]
+    nombres = [tr(1061, "Prop."), tr(1062, "Comp."), tr(1063, "Event."), tr(1064, "Script")]
     pw = (w - 12) / 4
     k = 0
     while k < 4
@@ -1448,7 +1448,7 @@ func dibujar_inspector(e: Escena, x: Int, y: Int, w: Int, h: Int)
     end
     yy = yfin + 2
     if e.pagina == IN_PAG_COMP
-        boton(x + 6, yy, x + w - 7, yy + font_height() + 4, tr(65, "+ Comportamiento"), false, false, A_COMP_ANADIR)
+        boton(x + 6, yy, x + w - 7, yy + font_height() + 4, tr(1065, "+ Comportamiento"), false, false, A_COMP_ANADIR)
         yy = yy + font_height() + 10
     end
     k = 0
@@ -1534,7 +1534,7 @@ func dibujar_fila(e: Escena, n: Nodo, f: Fila, r: Int, x: Int, ry: Int, w: Int, 
         t = "..."
         acc = A_FICHERO + r
         if f.tipo == "NodePath"
-            t = tr(66, "Elegir")
+            t = tr(1066, "Elegir")
             acc = A_ELEGIR + r
         end
         tw = font_text_width(t) + 10
@@ -1552,11 +1552,11 @@ end
 
 func nombre_calidad(c: Int) -> String
     if c == VS_CAJAS
-        return tr(70, "Cajas")
+        return tr(1070, "Cajas")
     elif c == VS_APROX
-        return tr(71, "Aprox.")
+        return tr(1071, "Aprox.")
     end
-    return tr(72, "Fiel")
+    return tr(1072, "Fiel")
 end
 
 func dibujar_estado(e: Escena)
@@ -1585,9 +1585,9 @@ func dibujar_estado(e: Escena)
     ax = x + 4 + font_text_width(t + "  ")
     # los avisos (clic o F8: al siguiente)
     if avisos.length > 0
-        at = "| " + hueco(tr(73, "%1 avisos (F8)"), "#{avisos.length}")
+        at = "| " + hueco(tr(1073, "%1 avisos (F8)"), "#{avisos.length}")
         if avisos.length == 1
-            at = "| " + tr(74, "1 aviso (F8)")
+            at = "| " + tr(1074, "1 aviso (F8)")
         end
         gfx_pen(tema.error)
         texto(ax, ty, at)
@@ -1722,11 +1722,11 @@ func dibujar_lista(e: Escena)
     titulo = ""
     if ov_modo == "nodo"
         donde = e.lista[padre_para(e, es_por_id(e, n.id), ov_hermano)].nombre
-        titulo = hueco(tr(80, "Añadir nodo a \"%1\""), donde)
+        titulo = hueco(tr(1080, "Añadir nodo a \"%1\""), donde)
     elif ov_modo == "que"
-        titulo = hueco(tr(85, "¿Qué quieres que haga %1?"), n.nombre)
+        titulo = hueco(tr(1085, "¿Qué quieres que haga %1?"), n.nombre)
     else
-        titulo = hueco(tr(81, "Añadir comportamiento a \"%1\""), n.nombre)
+        titulo = hueco(tr(1081, "Añadir comportamiento a \"%1\""), n.nombre)
     end
     usar_panel(2)
     gfx_pen(tema.texto)
@@ -1740,7 +1740,7 @@ func dibujar_lista(e: Escena)
     if ov_sel < ov_items.length and ov_items[ov_sel] != "-"
         desc = ov_items[ov_sel] + ": " + api_ayuda(_def_lista(ov_items[ov_sel]))
     elif ov_modo == "que"
-        desc = tr(87, "Un comportamiento lo mueve sin escribir código. Se cambia o se quita en la página Comp. del inspector. (ENV:Forja/escenas_preguntar = 0: no preguntar)")
+        desc = tr(1087, "Un comportamiento lo mueve sin escribir código. Se cambia o se quita en la página Comp. del inspector. (ENV:Forja/escenas_preguntar = 0: no preguntar)")
     end
     lineas = partir(desc, w - 20)
     bh = font_height() + 6
@@ -1770,7 +1770,7 @@ func dibujar_lista(e: Escena)
         texto(x + 24, ty, t)
         if t == "-"
             gfx_pen(tema.texto)
-            texto(x + 24, ty, tr(86, "Nada todavía"))
+            texto(x + 24, ty, tr(1086, "Nada todavía"))
             bt(x + 4, ry, x + w - 5, ry + fh - 1, A_LISTA + k)
             k = k + 1
             continue
@@ -1799,9 +1799,9 @@ func dibujar_lista(e: Escena)
         yd = yd + font_height()
     end
     by = y + h - bh - 6
-    bw = font_text_width(tr(82, "Añadir (Return)")) + 16
-    boton(x + w - 2 * bw - 14, by, x + w - bw - 14, by + bh - 1, tr(82, "Añadir (Return)"), true, false, A_LISTA_SI)
-    boton(x + w - bw - 8, by, x + w - 9, by + bh - 1, tr(83, "Cancelar (Esc)"), false, false, A_LISTA_NO)
+    bw = font_text_width(tr(1082, "Añadir (Return)")) + 16
+    boton(x + w - 2 * bw - 14, by, x + w - bw - 14, by + bh - 1, tr(1082, "Añadir (Return)"), true, false, A_LISTA_SI)
+    boton(x + w - bw - 8, by, x + w - 9, by + bh - 1, tr(1083, "Cancelar (Esc)"), false, false, A_LISTA_NO)
 end
 
 # Si en la fila k empiezan los "Más..." (tras los corrientes)
@@ -1839,7 +1839,7 @@ func anadir_comportamiento(e: Escena, t: String)
     if n == nil
         return
     end
-    es_apuntar(e, hueco2(tr(590, "añadir %1 a %2"), t, n.nombre))
+    es_apuntar(e, hueco2(tr(1590, "añadir %1 a %2"), t, n.nombre))
     bs = json_get(n.resto, "behaviors")
     if bs == nil
         bs = json_array()
@@ -1849,7 +1849,7 @@ func anadir_comportamiento(e: Escena, t: String)
     json_set(b, "type", json_string(t))
     json_push(bs, b)
     e.pagina = IN_PAG_COMP
-    avisar(hueco2(tr(591, "%1 tiene %2: sus propiedades, aquí debajo."), n.nombre, t), 2)
+    avisar(hueco2(tr(1591, "%1 tiene %2: sus propiedades, aquí debajo."), n.nombre, t), 2)
     cambiado()
 end
 
@@ -1860,7 +1860,7 @@ func mover_comportamiento(e: Escena, i: Int, d: Int)
     if j < 0 or j >= json_length(bs)
         return
     end
-    es_apuntar(e, hueco(tr(592, "cambiar el orden de los comportamientos de %1"), n.nombre))
+    es_apuntar(e, hueco(tr(1592, "cambiar el orden de los comportamientos de %1"), n.nombre))
     a = bs.items[i]
     bs.items[i] = bs.items[j]
     bs.items[j] = a
@@ -1871,12 +1871,12 @@ func quitar_comportamiento(e: Escena, i: Int)
     n = es_elegido(e)
     bs = json_get(n.resto, "behaviors")
     t = json_get_str(json_at(bs, i), "type")
-    es_apuntar(e, hueco2(tr(593, "quitar %1 de %2"), t, n.nombre))
+    es_apuntar(e, hueco2(tr(1593, "quitar %1 de %2"), t, n.nombre))
     bs.items.remove(i)
     if json_length(bs) == 0
         json_remove(n.resto, "behaviors")
     end
-    avisar(hueco(tr(594, "Quitado %1 (Amiga-Z lo vuelve a poner)."), t), 0)
+    avisar(hueco(tr(1594, "Quitado %1 (Amiga-Z lo vuelve a poner)."), t), 0)
     cambiado()
 end
 
@@ -1903,7 +1903,7 @@ func dibujar_recursos(e: Escena, x: Int, y: Int, w: Int, h: Int)
     if e.ruta == ""
         gfx_pen(tema.tenue)
         yy = y + 6
-        for l in partir(tr(610, "Guarda la escena: los recursos son los ficheros de su cajón."), w - 12)
+        for l in partir(tr(1610, "Guarda la escena: los recursos son los ficheros de su cajón."), w - 12)
             texto(x + 6, yy, l)
             yy = yy + font_height()
         end
@@ -1911,7 +1911,7 @@ func dibujar_recursos(e: Escena, x: Int, y: Int, w: Int, h: Int)
     end
     rc_leer(es_cajon(e.ruta), es_base(e.ruta))
     fh = alto_fila
-    nombres = [tr(611, "Imág."), tr(612, "Mapas"), tr(613, "Son."), tr(614, "Esc.")]
+    nombres = [tr(1611, "Imág."), tr(1612, "Mapas"), tr(1613, "Son."), tr(1614, "Esc.")]
     pw = (w - 8) / 4
     k = 0
     while k < 4
@@ -1922,8 +1922,8 @@ func dibujar_recursos(e: Escena, x: Int, y: Int, w: Int, h: Int)
     bh = font_height() + 6
     yb = y + h - bh - 3
     bw = (w - 12) / 2
-    boton(x + 4, yb, x + 4 + bw - 1, yb + bh - 1, tr(615, "Poner"), false, rc_lista.length == 0, A_REC_PONER)
-    boton(x + 8 + bw, yb, x + w - 5, yb + bh - 1, tr(616, "Editar"), false, rc_lista.length == 0, A_REC_EDITAR)
+    boton(x + 4, yb, x + 4 + bw - 1, yb + bh - 1, tr(1615, "Poner"), false, rc_lista.length == 0, A_REC_PONER)
+    boton(x + 8 + bw, yb, x + w - 5, yb + bh - 1, tr(1616, "Editar"), false, rc_lista.length == 0, A_REC_EDITAR)
     cuantas = (yb - 3 - y0) / fh
     if cuantas < 1
         cuantas = 1
@@ -1937,7 +1937,7 @@ func dibujar_recursos(e: Escena, x: Int, y: Int, w: Int, h: Int)
     if rc_lista.length == 0
         gfx_pen(tema.tenue)
         yy = y0
-        for l in partir(tr(617, "No hay ficheros de esta clase en el cajón de la escena."), w - 12)
+        for l in partir(tr(1617, "No hay ficheros de esta clase en el cajón de la escena."), w - 12)
             texto(x + 6, yy, l)
             yy = yy + font_height()
         end
@@ -2043,7 +2043,7 @@ func poner_recurso(e: Escena)
         es_poner(n, "x", json_int(cx))
         es_poner(n, "y", json_int(cy))
     end
-    es_apuntar(e, hueco(tr(618, "poner %1"), es_base(nombre)))
+    es_apuntar(e, hueco(tr(1618, "poner %1"), es_base(nombre)))
     e.lista[padre].hijos.push(n)
     e.lista[padre].abierto = true
     es_indexar(e)
@@ -2054,7 +2054,7 @@ func poner_recurso(e: Escena)
         es_indexar(e)
     end
     elegir(e, es_por_id(e, n.id))
-    avisar(hueco2(tr(619, "Puesto %1 en %2."), n.nombre, e.lista[padre].nombre), 2)
+    avisar(hueco2(tr(1619, "Puesto %1 en %2."), n.nombre, e.lista[padre].nombre), 2)
     cambiado()
 end
 
@@ -2066,10 +2066,10 @@ func editar_recurso(e: Escena)
     if rc_pagina == RC_ESCENAS
         editar(ruta)
     elif rc_pagina == RC_SONIDOS
-        avisar(tr(620, "Los sonidos no tienen editor en Forja."), 0)
+        avisar(tr(1620, "Los sonidos no tienen editor en Forja."), 0)
         redibujar()
     elif not forja_abrir(ruta, 1)
-        avisar(hueco(tr(621, "Forja no abre %1: ¿está activa la extensión Sprites o Mapas?"), es_base(ruta)), 1)
+        avisar(hueco(tr(1621, "Forja no abre %1: ¿está activa la extensión Sprites o Mapas?"), es_base(ruta)), 1)
         redibujar()
     end
 end
@@ -2176,7 +2176,7 @@ func empezar_fila(e: Escena, r: Int)
     if in_editable(f)
         ed_empezar("insp:" + f.clave, in_texto_editar(n, f))
         if f.tipo == "Animations" or f.tipo == "Spawn"
-            avisar(tr(84, "Se escribe en JSON (avanzado). Return lo pone, Esc lo deja."), 0)
+            avisar(tr(1084, "Se escribe en JSON (avanzado). Return lo pone, Esc lo deja."), 0)
         end
     end
     redibujar()
@@ -2310,19 +2310,19 @@ func abrir_fichero_de(e: Escena, i: Int) -> Bool
     end
     arr_modo = 0
     if not forja_abrir(es_absoluta(e, f), 1)
-        avisar(hueco(tr(621, "Forja no abre %1: ¿está activa la extensión Sprites o Mapas?"), f), 1)
+        avisar(hueco(tr(1621, "Forja no abre %1: ¿está activa la extensión Sprites o Mapas?"), f), 1)
         redibujar()
     else
-        avisar(hueco(tr(622, "%1, en su editor: al guardarlo allí, la vista lo pinta otra vez."), f), 0)
+        avisar(hueco(tr(1622, "%1, en su editor: al guardarlo allí, la vista lo pinta otra vez."), f), 0)
     end
     return true
 end
 
 func razon_herramienta(n: Nodo) -> String
     if herramienta == 2
-        return tr(90, "Un sprite del Amiga no gira: dibuja los fotogramas girados en el editor de sprites. Girar llega con los nodos que giran (y el 3D).")
+        return tr(1090, "Un sprite del Amiga no gira: dibuja los fotogramas girados en el editor de sprites. Girar llega con los nodos que giran (y el 3D).")
     end
-    return tr(91, "Fragua no escala los sprites: dibújalos del tamaño que van. Una forma de choque o un área se ajustan en su inspector.")
+    return tr(1091, "Fragua no escala los sprites: dibújalos del tamaño que van. Una forma de choque o un área se ajustan en su inspector.")
 end
 
 func arrastrar(e: Escena, mx: Int, my: Int, soltado: Bool, teclas: Int)
@@ -2378,7 +2378,7 @@ func arrastrar(e: Escena, mx: Int, my: Int, soltado: Bool, teclas: Int)
         arr_modo = 0
         if arr_movido and (arr_nx != arr_x0 or arr_ny != arr_y0)
             n = es_elegido(e)
-            es_apuntar(e, hueco(tr(92, "mover %1"), n.nombre))
+            es_apuntar(e, hueco(tr(1092, "mover %1"), n.nombre))
             es_poner(n, "x", json_int(arr_nx))
             es_poner(n, "y", json_int(arr_ny))
             arr_movido = false
@@ -2613,9 +2613,9 @@ func siguiente_capa(e: Escena)
         e.capa = sig
     end
     if e.capa == -9999
-        avisar(tr(93, "Capa: todas."), 0)
+        avisar(tr(1093, "Capa: todas."), 0)
     else
-        avisar(hueco(tr(94, "Capa %1: las demás se ven en tenue y no se eligen."), "#{e.capa}"), 0)
+        avisar(hueco(tr(1094, "Capa %1: las demás se ven en tenue y no se eligen."), "#{e.capa}"), 0)
     end
     redibujar()
 end
@@ -2669,13 +2669,13 @@ func orden_vista(e: Escena, letra: String) -> Bool
     elif letra == "s"
         e.iman = not e.iman
         if e.iman
-            avisar(hueco(tr(95, "Imán: al mover, el origen cae en la rejilla de %1 (Ctrl al arrastrar lo cambia un momento)."), "#{e.rejilla}"), 0)
+            avisar(hueco(tr(1095, "Imán: al mover, el origen cae en la rejilla de %1 (Ctrl al arrastrar lo cambia un momento)."), "#{e.rejilla}"), 0)
         else
-            avisar(tr(96, "Imán quitado: se mueve de píxel en píxel."), 0)
+            avisar(tr(1096, "Imán quitado: se mueve de píxel en píxel."), 0)
         end
     elif letra == "k"
         e.calidad = (vs_calidad(e) + 1) % 3
-        avisar(hueco(tr(97, "Calidad de la vista: %1."), nombre_calidad(e.calidad)), 0)
+        avisar(hueco(tr(1097, "Calidad de la vista: %1."), nombre_calidad(e.calidad)), 0)
     elif letra == "f"
         ver_formas = not ver_formas
     elif letra == "+" or letra == "-" or letra == "1" or letra == "2" or letra == "4" or letra == "8"
@@ -2710,7 +2710,7 @@ func mover_teclas(e: Escena, dx: Int, dy: Int, grande: Bool)
     s = es_por_id(e, e.elegido)
     if s <= 0
         if s == 0
-            avisar(tr(98, "La raíz no se mueve: es el origen de la escena."), 0)
+            avisar(tr(1098, "La raíz no se mueve: es el origen de la escena."), 0)
             redibujar()
         end
         return
@@ -2720,7 +2720,7 @@ func mover_teclas(e: Escena, dx: Int, dy: Int, grande: Bool)
     if grande
         paso = e.rejilla
     end
-    es_apuntar_clave(e, hueco(tr(92, "mover %1"), n.nombre), "mover:#{n.id}")
+    es_apuntar_clave(e, hueco(tr(1092, "mover %1"), n.nombre), "mover:#{n.id}")
     es_poner(n, "x", json_int(es_x(n) + dx * paso))
     es_poner(n, "y", json_int(es_y(n) + dy * paso))
     cambiado()
@@ -3090,7 +3090,7 @@ func editar(ruta: String)
         return
     end
     if not buscar_api(es_cajon(ruta))
-        forja_aviso_tipo(tr(100, "Escenas: no encuentro la API de Fragua (fragua.json junto al editor, o fragua/api/fragua.json en el proyecto)."), 1)
+        forja_aviso_tipo(tr(1100, "Escenas: no encuentro la API de Fragua (fragua.json junto al editor, o fragua/api/fragua.json en el proyecto)."), 1)
         return
     end
     e = es_leer(ruta)
@@ -3104,19 +3104,19 @@ func editar(ruta: String)
     end
     anadir_escena(e)
     if avisos.length > 0
-        avisar(hueco(tr(101, "Abierta. Hay avisos: F8 lleva al primero."), "#{avisos.length}"), 0)
+        avisar(hueco(tr(1101, "Abierta. Hay avisos: F8 lleva al primero."), "#{avisos.length}"), 0)
     end
 end
 
 func nueva(que: String)
-    e = es_nueva(tr(102, "Escena"))
-    e.nombre = tr(103, "sin nombre") + ".escena"
+    e = es_nueva(tr(1102, "Escena"))
+    e.nombre = tr(1103, "sin nombre") + ".escena"
     if not buscar_api("")
-        forja_aviso_tipo(tr(100, "Escenas: no encuentro la API de Fragua (fragua.json junto al editor, o fragua/api/fragua.json en el proyecto)."), 1)
+        forja_aviso_tipo(tr(1100, "Escenas: no encuentro la API de Fragua (fragua.json junto al editor, o fragua/api/fragua.json en el proyecto)."), 1)
         return
     end
     anadir_escena(e)
-    avisar(tr(104, "Escena nueva: A añade un nodo. Al guardarla, la raíz toma el nombre del fichero."), 0)
+    avisar(tr(1104, "Escena nueva: A añade un nodo. Al guardarla, la raíz toma el nombre del fichero."), 0)
 end
 
 func guardar_en(e: Escena, ruta0: String) -> Bool
@@ -3125,7 +3125,7 @@ func guardar_en(e: Escena, ruta0: String) -> Bool
         ruta = ruta + ".escena"
     end
     nueva = e.ruta == ""
-    if nueva and e.raiz.nombre == tr(102, "Escena")
+    if nueva and e.raiz.nombre == tr(1102, "Escena")
         # la raíz toma el nombre del fichero ("nivel1" -> Nivel1): es el de la función que la monta
         b = es_sin_extension(es_base(ruta))
         if b != ""
@@ -3144,14 +3144,14 @@ func guardar_en(e: Escena, ruta0: String) -> Bool
     forja_guardado(ruta)
     vs_olvidar_subescenas()
     rc_olvidar()
-    avisar(tr(105, "Guardada: ") + ruta, 2)
+    avisar(tr(1105, "Guardada: ") + ruta, 2)
     poner_titulo()
     redibujar()
     return true
 end
 
 func guardar_como(e: Escena) -> Bool
-    if not file_save_dialog(tr(106, "Guardar ") + e.nombre, "#?.escena")
+    if not file_save_dialog(tr(1106, "Guardar ") + e.nombre, "#?.escena")
         return false
     end
     return guardar_en(e, file_fullpath())
@@ -3167,7 +3167,7 @@ end
 func cerrar(i: Int) -> Bool
     e = escenas[i]
     if es_cambiada(e)
-        r = mui_request(win, tr(107, "Cambios sin guardar"), e.nombre + tr(108, " tiene cambios sin guardar."), tr(109, "_Guardar|_Descartar|_Cancelar"))
+        r = mui_request(win, tr(1107, "Cambios sin guardar"), e.nombre + tr(1108, " tiene cambios sin guardar."), tr(1109, "_Guardar|_Descartar|_Cancelar"))
         if r == 0 or (r == 1 and not guardar(e))
             return false
         end
@@ -3203,7 +3203,7 @@ func volver_a_lo_guardado(e: Escena)
         redibujar()
         return
     end
-    es_apuntar(e, tr(110, "volver a lo guardado"))
+    es_apuntar(e, tr(1110, "volver a lo guardado"))
     v = e.version
     e.doc = otra.doc
     e.raiz = otra.raiz
@@ -3264,7 +3264,7 @@ func generar_cajon(e: Escena, cajon: String) -> Bool
                 if run_rc() != 0
                     texto_err = str_trim(sal)
                     if run_rc() == -1 or texto_err == "" or str_contains(str_lower(texto_err), "unknown command") or str_contains(str_lower(texto_err), "desconocid")
-                        avisar(tr(120, "Falta la orden Escena de Fragua (junto al editor o en C:): sin ella no se puede pasar la escena a Dash."), 1)
+                        avisar(tr(1120, "Falta la orden Escena de Fragua (junto al editor o en C:): sin ella no se puede pasar la escena a Dash."), 1)
                     else
                         if str_starts(texto_err, "escena: ")
                             texto_err = texto_err[8:]
@@ -3280,7 +3280,7 @@ func generar_cajon(e: Escena, cajon: String) -> Bool
                                 end
                             end
                         end
-                        avisar(hueco2(tr(121, "%1 no se puede pasar a Dash: %2"), nom, texto_err), 1)
+                        avisar(hueco2(tr(1121, "%1 no se puede pasar a Dash: %2"), nom, texto_err), 1)
                     end
                     redibujar()
                     return false
@@ -3373,17 +3373,17 @@ func programa_prueba(e: Escena) -> String
         end
     end
     if imp_fragua == ""
-        avisar(tr(132, "Para probar la escena sola hace falta saber dónde está Fragua: ningún .dash del cajón importa fragua.dash."), 1)
+        avisar(tr(1132, "Para probar la escena sola hace falta saber dónde está Fragua: ningún .dash del cajón importa fragua.dash."), 1)
         return ""
     end
     for sc in scripts
         if not definidos.has(sc)
-            avisar(hueco(tr(133, "La escena usa el script %1, que no está en ningún .dash de su cajón."), sc), 1)
+            avisar(hueco(tr(1133, "La escena usa el script %1, que no está en ningún .dash de su cajón."), sc), 1)
             return ""
         end
     end
     if en_main.length > 0 and modulos.length == 0
-        avisar(hueco(tr(134, "La escena usa el script %1, que está junto al Main del juego: para probarla sola, pásalo a un .dash aparte (scripts.dash). F5 juega el juego entero."), en_main[0]), 1)
+        avisar(hueco(tr(1134, "La escena usa el script %1, que está junto al Main del juego: para probarla sola, pásalo a un .dash aparte (scripts.dash). F5 juega el juego entero."), en_main[0]), 1)
         return ""
     end
     t = "# Lo escribe el editor de escenas de Forja para probar " + e.nombre + " sola (F6). Se vuelve a escribir cada vez:\n"
@@ -3398,7 +3398,7 @@ func programa_prueba(e: Escena) -> String
     t = t + "Main\n    r = " + funcion_escena(e.raiz.nombre) + "()\n    r.add_behavior(PruebaEscenaSalir())\n    run(r)\nend\n"
     ruta = cajon + "prueba_escena.dash"
     if not file_write_text(ruta, t)
-        avisar(hueco(tr(135, "No se puede escribir %1."), ruta), 1)
+        avisar(hueco(tr(1135, "No se puede escribir %1."), ruta), 1)
         return ""
     end
     return ruta
@@ -3410,7 +3410,7 @@ func jugar(sola: Bool)
         return
     end
     if jugando
-        avisar(tr(122, "Ya está en marcha: Amiga-. en Forja lo para."), 0)
+        avisar(tr(1122, "Ya está en marcha: Amiga-. en Forja lo para."), 0)
         redibujar()
         return
     end
@@ -3427,7 +3427,7 @@ func jugar(sola: Bool)
         end
         if es_cambiada(s) or s.ruta == ""
             if not guardar(s)
-                avisar(tr(123, "Sin guardar no se puede jugar: la escena se convierte a Dash desde el disco."), 1)
+                avisar(tr(1123, "Sin guardar no se puede jugar: la escena se convierte a Dash desde el disco."), 1)
                 redibujar()
                 return
             end
@@ -3447,15 +3447,15 @@ func jugar(sola: Bool)
     end
     forja_compilar(ruta_prog, true)
     if forja_rc == 5
-        avisar(tr(125, "Forja está ocupada: ya compila o ejecuta."), 1)
+        avisar(tr(1125, "Forja está ocupada: ya compila o ejecuta."), 1)
     elif forja_rc != 0
-        avisar(tr(126, "No hay programa que jugar: hace falta un .dash con Main en el cajón de la escena (main.dash), que la llame con run(scene_...())."), 1)
+        avisar(tr(1126, "No hay programa que jugar: hace falta un .dash con Main en el cajón de la escena (main.dash), que la llame con run(scene_...())."), 1)
     else
         jugando = true
         jugando_visto = false
         jugando_desde = time_ms()
         compilado_errores = -1
-        avisar(tr(127, "Compilando..."), 0)
+        avisar(tr(1127, "Compilando..."), 0)
         mui_timer(400, EV_RELOJ)
     end
     redibujar()
@@ -3470,7 +3470,7 @@ func mirar_jugando()
         if not jugando_visto
             jugando_visto = true
             jugando_desde = time_ms()
-            avisar(tr(128, "Jugando. Al salir del juego, vuelves aquí tal como estaba."), 0)
+            avisar(tr(1128, "Jugando. Al salir del juego, vuelves aquí tal como estaba."), 0)
             redibujar()
         end
         mui_timer(500, EV_RELOJ)
@@ -3484,12 +3484,12 @@ func mirar_jugando()
     jugando = false
     if jugando_visto
         s = (time_ms() - jugando_desde + 500) / 1000
-        avisar(hueco(tr(129, "Jugaste %1 s."), "#{s}"), 2)
+        avisar(hueco(tr(1129, "Jugaste %1 s."), "#{s}"), 2)
         mui_window_activate(win)
     elif compilado_errores > 0
-        avisar(hueco(tr(130, "No compila: %1 errores. Están en Forja (Ventana > Forja), en su línea."), "#{compilado_errores}"), 1)
+        avisar(hueco(tr(1130, "No compila: %1 errores. Están en Forja (Ventana > Forja), en su línea."), "#{compilado_errores}"), 1)
     else
-        avisar(tr(131, "No llegó a jugarse: mira la salida de Forja."), 1)
+        avisar(tr(1131, "No llegó a jugarse: mira la salida de Forja."), 1)
     end
     redibujar()
 end
@@ -3563,61 +3563,61 @@ end
 # ================= La ventana y la sonda =================
 
 func hacer_ventana()
-    win = mui_window_begin(tr(1, "Escenas"), 43)
-    mui_menu_begin(tr(2, "Escena"))
-    mui_menu_item(tr(3, "Nueva"), "B", EV_NUEVA)
-    mui_menu_item(tr(4, "Abrir..."), "O", EV_ABRIR)
-    mui_menu_item(tr(5, "Guardar"), "S", EV_GUARDAR)
-    mui_menu_item(tr(6, "Guardar como..."), "", EV_GUARDAR_COMO)
-    mui_menu_item(tr(7, "Volver a lo guardado"), "", EV_VOLVER_GUARDADO)
+    win = mui_window_begin(tr(1001, "Escenas"), 43)
+    mui_menu_begin(tr(1002, "Escena"))
+    mui_menu_item(tr(1003, "Nueva"), "B", EV_NUEVA)
+    mui_menu_item(tr(1004, "Abrir..."), "O", EV_ABRIR)
+    mui_menu_item(tr(1005, "Guardar"), "S", EV_GUARDAR)
+    mui_menu_item(tr(1006, "Guardar como..."), "", EV_GUARDAR_COMO)
+    mui_menu_item(tr(1007, "Volver a lo guardado"), "", EV_VOLVER_GUARDADO)
     mui_menu_separator()
-    mui_menu_item(tr(8, "Cerrar pestaña"), "W", EV_CERRAR)
+    mui_menu_item(tr(1008, "Cerrar pestaña"), "W", EV_CERRAR)
     mui_menu_separator()
-    mui_menu_item(tr(9, "Salir de Forja"), "Q", EV_SALIR_FORJA)
+    mui_menu_item(tr(1009, "Salir de Forja"), "Q", EV_SALIR_FORJA)
     mui_menu_end()
-    mui_menu_begin(tr(10, "Editar"))
-    menu_deshacer = mui_menu_item(tr(20, "Deshacer"), "Z", EV_DESHACER)
-    menu_rehacer = mui_menu_item(tr(21, "Rehacer"), "R", EV_REHACER)
+    mui_menu_begin(tr(1010, "Editar"))
+    menu_deshacer = mui_menu_item(tr(1020, "Deshacer"), "Z", EV_DESHACER)
+    menu_rehacer = mui_menu_item(tr(1021, "Rehacer"), "R", EV_REHACER)
     mui_menu_separator()
-    mui_menu_item(tr(22, "Copiar nodo"), "C", EV_COPIAR)
-    mui_menu_item(tr(23, "Cortar nodo"), "X", EV_CORTAR)
-    mui_menu_item(tr(24, "Pegar nodo"), "V", EV_PEGAR)
-    mui_menu_item(tr(25, "Duplicar (D)"), "D", EV_DUPLICAR)
-    mui_menu_item(tr(26, "Quitar (Supr)"), "", EV_QUITAR)
+    mui_menu_item(tr(1022, "Copiar nodo"), "C", EV_COPIAR)
+    mui_menu_item(tr(1023, "Cortar nodo"), "X", EV_CORTAR)
+    mui_menu_item(tr(1024, "Pegar nodo"), "V", EV_PEGAR)
+    mui_menu_item(tr(1025, "Duplicar (D)"), "D", EV_DUPLICAR)
+    mui_menu_item(tr(1026, "Quitar (Supr)"), "", EV_QUITAR)
     mui_menu_end()
-    mui_menu_begin(tr(11, "Nodo"))
-    mui_menu_item(tr(27, "Añadir hijo... (A)"), "A", EV_ANADIR)
-    mui_menu_item(tr(28, "Añadir hermano... (Mayús A)"), "", EV_ANADIR_HERMANO)
-    mui_menu_item(tr(29, "Poner otra escena dentro... (I)"), "I", EV_INSTANCIA)
-    mui_menu_item(tr(32, "Renombrar (F2)"), "", EV_RENOMBRAR)
+    mui_menu_begin(tr(1011, "Nodo"))
+    mui_menu_item(tr(1027, "Añadir hijo... (A)"), "A", EV_ANADIR)
+    mui_menu_item(tr(1028, "Añadir hermano... (Mayús A)"), "", EV_ANADIR_HERMANO)
+    mui_menu_item(tr(1029, "Poner otra escena dentro... (I)"), "I", EV_INSTANCIA)
+    mui_menu_item(tr(1032, "Renombrar (F2)"), "", EV_RENOMBRAR)
     mui_menu_separator()
-    mui_menu_item(tr(33, "Subir (Alt arriba)"), "", EV_SUBIR)
-    mui_menu_item(tr(34, "Bajar (Alt abajo)"), "", EV_BAJAR)
-    mui_menu_item(tr(35, "Sacar del padre (Alt izquierda)"), "", EV_SACAR)
-    mui_menu_item(tr(36, "Meter en el de antes (Alt derecha)"), "", EV_METER)
+    mui_menu_item(tr(1033, "Subir (Alt arriba)"), "", EV_SUBIR)
+    mui_menu_item(tr(1034, "Bajar (Alt abajo)"), "", EV_BAJAR)
+    mui_menu_item(tr(1035, "Sacar del padre (Alt izquierda)"), "", EV_SACAR)
+    mui_menu_item(tr(1036, "Meter en el de antes (Alt derecha)"), "", EV_METER)
     mui_menu_separator()
-    mui_menu_item(tr(37, "Siguiente aviso (F8)"), "", EV_AVISO)
+    mui_menu_item(tr(1037, "Siguiente aviso (F8)"), "", EV_AVISO)
     mui_menu_end()
-    mui_menu_begin(tr(12, "Ver"))
-    mui_menu_item(tr(38, "Rejilla (G)"), "", EV_REJILLA)
-    mui_menu_item(tr(39, "Imán (S)"), "", EV_IMAN)
-    mui_menu_item(tr(140, "Calidad: Cajas, Aprox., Fiel (K)"), "", EV_CALIDAD)
-    mui_menu_item(tr(141, "Formas de choque (F)"), "", EV_FORMAS)
+    mui_menu_begin(tr(1012, "Ver"))
+    mui_menu_item(tr(1038, "Rejilla (G)"), "", EV_REJILLA)
+    mui_menu_item(tr(1039, "Imán (S)"), "", EV_IMAN)
+    mui_menu_item(tr(1140, "Calidad: Cajas, Aprox., Fiel (K)"), "", EV_CALIDAD)
+    mui_menu_item(tr(1141, "Formas de choque (F)"), "", EV_FORMAS)
     mui_menu_separator()
-    mui_menu_item(tr(142, "Acercar (+)"), "", EV_ZOOM_MAS)
-    mui_menu_item(tr(143, "Alejar (-)"), "", EV_ZOOM_MENOS)
-    mui_menu_item(tr(144, "La escena entera (0)"), "", EV_ENCAJAR)
+    mui_menu_item(tr(1142, "Acercar (+)"), "", EV_ZOOM_MAS)
+    mui_menu_item(tr(1143, "Alejar (-)"), "", EV_ZOOM_MENOS)
+    mui_menu_item(tr(1144, "La escena entera (0)"), "", EV_ENCAJAR)
     mui_menu_separator()
-    mui_menu_item(tr(145, "Disposición según la pantalla"), "", EV_DISP_AUTO)
-    mui_menu_item(tr(146, "Disposición pequeña"), "", EV_DISP_PEQUENA)
-    mui_menu_item(tr(147, "Disposición grande"), "", EV_DISP_GRANDE)
+    mui_menu_item(tr(1145, "Disposición según la pantalla"), "", EV_DISP_AUTO)
+    mui_menu_item(tr(1146, "Disposición pequeña"), "", EV_DISP_PEQUENA)
+    mui_menu_item(tr(1147, "Disposición grande"), "", EV_DISP_GRANDE)
     mui_menu_end()
-    mui_menu_begin(tr(13, "Juego"))
-    mui_menu_item(tr(148, "Jugar (F5)"), "E", EV_JUGAR)
-    mui_menu_item(tr(149, "Probar esta escena (F6)"), "", EV_PROBAR)
+    mui_menu_begin(tr(1013, "Juego"))
+    mui_menu_item(tr(1148, "Jugar (F5)"), "E", EV_JUGAR)
+    mui_menu_item(tr(1149, "Probar esta escena (F6)"), "", EV_PROBAR)
     mui_menu_end()
-    mui_menu_begin(tr(14, "Ventana"))
-    mui_menu_item(tr(15, "Forja"), "", EV_FORJA)
+    mui_menu_begin(tr(1014, "Ventana"))
+    mui_menu_item(tr(1015, "Forja"), "", EV_FORJA)
     mui_menu_end()
     lienzo = mui_canvas(320, 180)
     mui_window_end()
@@ -3635,46 +3635,46 @@ func ayuda_de(a: Int) -> String
     if a >= A_HERR and a < A_HERR + 4
         h = a - A_HERR
         if h == 0
-            return tr(150, "Elegir (Q): clic elige; arrastrar el elegido lo mueve")
+            return tr(1150, "Elegir (Q): clic elige; arrastrar el elegido lo mueve")
         elif h == 1
-            return tr(151, "Mover (W): arrastrar mueve el elegido aunque se pinche fuera")
+            return tr(1151, "Mover (W): arrastrar mueve el elegido aunque se pinche fuera")
         elif h == 2
-            return tr(152, "Girar (E): no en 2D (un sprite del Amiga no gira)")
+            return tr(1152, "Girar (E): no en 2D (un sprite del Amiga no gira)")
         end
-        return tr(153, "Escalar (R): no en 2D (Fragua no escala los sprites)")
+        return tr(1153, "Escalar (R): no en 2D (Fragua no escala los sprites)")
     end
     if a == A_REJILLA
-        return tr(154, "Rejilla (G): se ve o no")
+        return tr(1154, "Rejilla (G): se ve o no")
     elif a == A_IMAN
-        return tr(155, "Imán (S): al mover, el origen cae en la rejilla; Ctrl al arrastrar lo cambia un momento")
+        return tr(1155, "Imán (S): al mover, el origen cae en la rejilla; Ctrl al arrastrar lo cambia un momento")
     elif a == A_CAPA
-        return tr(156, "Capa: enseña todas o una (las demás, en tenue y sin elegirse)")
+        return tr(1156, "Capa: enseña todas o una (las demás, en tenue y sin elegirse)")
     elif a == A_ZOOM_MENOS or a == A_ZOOM_MAS
-        return tr(157, "Zoom (+ y -; 1, 2, 4; 0 la escena entera)")
+        return tr(1157, "Zoom (+ y -; 1, 2, 4; 0 la escena entera)")
     elif a == A_JUGAR
-        return tr(158, "Jugar (F5): guarda, pasa las escenas a Dash y juega el programa del cajón")
+        return tr(1158, "Jugar (F5): guarda, pasa las escenas a Dash y juega el programa del cajón")
     elif a == A_PROBAR
-        return tr(159, "Probar esta escena (F6)")
+        return tr(1159, "Probar esta escena (F6)")
     elif a == A_NODO
-        return tr(160, "Añadir un nodo hijo del elegido (A; Mayúsculas: hermano)")
+        return tr(1160, "Añadir un nodo hijo del elegido (A; Mayúsculas: hermano)")
     elif a == A_INSTANCIA
-        return tr(161, "Poner otra escena dentro (I)")
+        return tr(1161, "Poner otra escena dentro (I)")
     elif a == A_QUITAR
-        return tr(162, "Quitar el nodo elegido (Supr; Amiga-Z lo vuelve a poner)")
+        return tr(1162, "Quitar el nodo elegido (Supr; Amiga-Z lo vuelve a poner)")
     elif a == A_BUSCAR
-        return tr(163, "Buscar (/): por nombre, t:tipo o g:grupo")
+        return tr(1163, "Buscar (/): por nombre, t:tipo o g:grupo")
     elif a >= A_LETRAS and a < A_FILA
-        return tr(164, "S script, C comportamientos, E eventos, ! aviso, o oculto, # bloqueado. Clic: ocultar (H); Mayúsculas: bloquear (L)")
+        return tr(1164, "S script, C comportamientos, E eventos, ! aviso, o oculto, # bloqueado. Clic: ocultar (H); Mayúsculas: bloquear (L)")
     elif a >= A_FABRICA and a < A_FICHERO
-        return tr(165, "* no es el valor de fábrica: un clic lo devuelve")
+        return tr(1165, "* no es el valor de fábrica: un clic lo devuelve")
     elif a >= A_PANEL and a < A_PANEL + 3
-        return tr(166, "Tab: árbol, inspector o recursos; Espacio: la vista a todo el ancho")
+        return tr(1166, "Tab: árbol, inspector o recursos; Espacio: la vista a todo el ancho")
     elif a == A_REC_PONER
-        return tr(168, "Poner en el centro de la vista, dentro del nodo elegido (Return)")
+        return tr(1168, "Poner en el centro de la vista, dentro del nodo elegido (Return)")
     elif a == A_REC_EDITAR
-        return tr(169, "Abrirlo en su editor: Sprites, Mapas o este")
+        return tr(1169, "Abrirlo en su editor: Sprites, Mapas o este")
     elif a == A_AVISOS
-        return tr(167, "F8: al siguiente aviso")
+        return tr(1167, "F8: al siguiente aviso")
     elif a >= A_FILA and a < A_MENOS
         f = in_filas[a - A_FILA]
         if f.def != nil
@@ -3824,7 +3824,7 @@ func evento(ev: Int) -> Bool
     elif ev == EV_NUEVA
         nueva("")
     elif ev == EV_ABRIR
-        if file_open_dialog(tr(4, "Abrir..."), "#?.escena")
+        if file_open_dialog(tr(1004, "Abrir..."), "#?.escena")
             editar(file_fullpath())
         end
     elif e == nil
@@ -3860,12 +3860,12 @@ func evento(ev: Int) -> Bool
         if hecho
             # la vista va a lo que cambia: el nodo elegido entonces, y su página
             if ev == EV_DESHACER
-                avisar(tr(170, "Deshecho: ") + que, 0)
+                avisar(tr(1170, "Deshecho: ") + que, 0)
             else
-                avisar(tr(171, "Rehecho: ") + que, 0)
+                avisar(tr(1171, "Rehecho: ") + que, 0)
             end
         else
-            avisar(tr(172, "No hay nada que deshacer."), 0)
+            avisar(tr(1172, "No hay nada que deshacer."), 0)
         end
         cambiado()
     elif ev == EV_COPIAR
@@ -3935,7 +3935,7 @@ Main
     else
         app = mui_app_begin("ForjaEscenas", "FORJAESCENAS")
         if app == 0
-            forja_aviso_tipo(tr(180, "Escenas: no se puede abrir MUI."), 1)
+            forja_aviso_tipo(tr(1180, "Escenas: no se puede abrir MUI."), 1)
         else
             vs_preparar_pixel()
             if env_get("FORJA_ESCENAS_DISPOSICION") != ""
