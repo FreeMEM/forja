@@ -1,0 +1,259 @@
+# Escenas: lo pequeño de la interfaz (todo se pinta en un lienzo, como Sprites y Mapas: va igual en MUI 3.8 y 5):
+# los botones (zonas con un número de acción), los textos recortados, los campos que se escriben y los avisos.
+
+# --- Botones: zonas del lienzo con su acción (se apuntan al pintar) ---
+
+var _bt_x1: [Int] = []
+var _bt_y1: [Int] = []
+var _bt_x2: [Int] = []
+var _bt_y2: [Int] = []
+var _bt_acc: [Int] = []
+
+func bt_limpiar()
+    _bt_x1.clear()
+    _bt_y1.clear()
+    _bt_x2.clear()
+    _bt_y2.clear()
+    _bt_acc.clear()
+end
+
+func bt(x1: Int, y1: Int, x2: Int, y2: Int, accion: Int)
+    _bt_x1.push(x1)
+    _bt_y1.push(y1)
+    _bt_x2.push(x2)
+    _bt_y2.push(y2)
+    _bt_acc.push(accion)
+end
+
+# La acción del botón bajo x, y (el último apuntado gana: va encima); -1 si no hay
+func bt_en(x: Int, y: Int) -> Int
+    i = _bt_acc.length - 1
+    while i >= 0
+        if x >= _bt_x1[i] and x <= _bt_x2[i] and y >= _bt_y1[i] and y <= _bt_y2[i]
+            return _bt_acc[i]
+        end
+        i = i - 1
+    end
+    return -1
+end
+
+# Para las pruebas: "acción,x,y" del centro de cada botón, en la ventana
+func bt_lista() -> String
+    t = ""
+    i = 0
+    while i < _bt_acc.length
+        t = t + "#{_bt_acc[i]},#{(_bt_x1[i] + _bt_x2[i]) / 2},#{(_bt_y1[i] + _bt_y2[i]) / 2} "
+        i = i + 1
+    end
+    return t
+end
+
+# --- Textos ---
+
+# El texto, cortado con "..." para que quepa en ancho píxeles
+func recortar(t: String, ancho: Int) -> String
+    if font_text_width(t) <= ancho
+        return t
+    end
+    r = t
+    while r != "" and font_text_width(r + "...") > ancho
+        r = r[0:r.length - 1]
+    end
+    if r == ""
+        return ""
+    end
+    return r + "..."
+end
+
+func texto(x: Int, y: Int, t: String)
+    gfx_text_at(x, y + font_baseline(), t)
+end
+
+# Un texto recortado a ancho
+func texto_en(x: Int, y: Int, t: String, ancho: Int)
+    r = recortar(t, ancho)
+    if r != ""
+        texto(x, y, r)
+    end
+end
+
+# Un botón con su texto (encendido: con el color de lo elegido; apagado: el texto tenue)
+func boton(x1: Int, y1: Int, x2: Int, y2: Int, t: String, encendido: Bool, apagado: Bool, accion: Int)
+    gfx_pen(tema.fondo_linea)
+    if encendido
+        gfx_pen(tema.seleccion)
+    end
+    gfx_rect(x1, y1, x2, y2)
+    gfx_pen(tema.borde)
+    gfx_box(x1, y1, x2, y2)
+    gfx_pen(tema.texto)
+    if apagado
+        gfx_pen(tema.tenue)
+    end
+    r = recortar(t, x2 - x1 - 4)
+    w = font_text_width(r)
+    texto(x1 + (x2 - x1 + 1 - w) / 2, y1 + (y2 - y1 + 1 - font_height()) / 2, r)
+    bt(x1, y1, x2, y2, accion)
+end
+
+# Un botón del ancho de su texto; devuelve la x de después
+func boton_auto(x: Int, y: Int, alto: Int, t: String, encendido: Bool, accion: Int) -> Int
+    w = font_text_width(t) + 10
+    boton(x, y, x + w - 1, y + alto - 1, t, encendido, false, accion)
+    return x + w + 3
+end
+
+func casilla(x: Int, y: Int, lado: Int, marcada: Bool)
+    gfx_pen(tema.fondo_salida)
+    gfx_rect(x, y, x + lado - 1, y + lado - 1)
+    gfx_pen(tema.tenue)
+    gfx_box(x, y, x + lado - 1, y + lado - 1)
+    if marcada
+        gfx_pen(tema.acento)
+        gfx_rect(x + 2, y + 2, x + lado - 3, y + lado - 3)
+    end
+end
+
+# Un triángulo de abrir (abierto: hacia abajo) o cerrar (hacia la derecha), en un hueco de 8 x 8
+func triangulo(x: Int, y: Int, abierto: Bool)
+    if abierto
+        k = 0
+        while k < 4
+            gfx_line(x + k, y + 2 + k, x + 6 - k, y + 2 + k)
+            k = k + 1
+        end
+    else
+        k = 0
+        while k < 4
+            gfx_line(x + 2 + k, y + k, x + 2 + k, y + 6 - k)
+            k = k + 1
+        end
+    end
+end
+
+# Un icono de 12 x 12 de la barra (12 textos de 12; "#" el píxel)
+func icono12(x: Int, y: Int, dibujo: [String])
+    fy = 0
+    for fila in dibujo
+        fx = 0
+        while fx < fila.length
+            if fila[fx:fx + 1] == "#"
+                gfx_pixel(x + fx, y + fy)
+            end
+            fx = fx + 1
+        end
+        fy = fy + 1
+    end
+end
+
+# --- Campos que se escriben (en el lienzo: un solo campo a la vez) ---
+
+var ed_activo: Bool = false
+var ed_donde: String = ""      # qué se escribe: "insp:clave", "arbol", "buscar", "lista"
+var ed_texto: String = ""
+var ed_cursor: Int = 0
+var ed_todo: Bool = false     # todo elegido (al entrar): lo primero que se escribe lo cambia entero
+
+func ed_empezar(donde: String, t: String)
+    ed_activo = true
+    ed_donde = donde
+    ed_texto = t
+    ed_cursor = t.length
+    ed_todo = t != ""
+end
+
+func ed_acabar()
+    ed_activo = false
+    ed_donde = ""
+end
+
+# Una tecla en el campo: 1 si cambió el texto, 2 Return, 3 Esc, 4 Tab, 0 nada
+func ed_tecla(codigo: Int, letra: String) -> Int
+    if codigo == 0x44 or codigo == 0x43
+        return 2
+    end
+    if codigo == 0x45
+        return 3
+    end
+    if codigo == 0x42
+        return 4
+    end
+    if ed_todo
+        ed_todo = false
+        if codigo == 0x41 or codigo == 0x46 or (letra != "" and str_code(letra, 0) >= 32)
+            ed_texto = ""
+            ed_cursor = 0
+            if codigo == 0x41 or codigo == 0x46
+                return 1
+            end
+        end
+    end
+    if codigo == 0x41
+        if ed_cursor > 0
+            ed_texto = ed_texto[0:ed_cursor - 1] + ed_texto[ed_cursor:]
+            ed_cursor = ed_cursor - 1
+            return 1
+        end
+        return 0
+    end
+    if codigo == 0x46
+        if ed_cursor < ed_texto.length
+            ed_texto = ed_texto[0:ed_cursor] + ed_texto[ed_cursor + 1:]
+            return 1
+        end
+        return 0
+    end
+    if codigo == 0x4F
+        if ed_cursor > 0
+            ed_cursor = ed_cursor - 1
+        end
+        return 1
+    end
+    if codigo == 0x4E
+        if ed_cursor < ed_texto.length
+            ed_cursor = ed_cursor + 1
+        end
+        return 1
+    end
+    if letra != "" and str_code(letra, 0) >= 32
+        ed_texto = ed_texto[0:ed_cursor] + letra + ed_texto[ed_cursor:]
+        ed_cursor = ed_cursor + letra.length
+        return 1
+    end
+    return 0
+end
+
+# Pinta un campo: con el texto que se escribe si es el activo
+func campo(x1: Int, y1: Int, x2: Int, y2: Int, donde: String, valor: String, tenue: Bool)
+    activo = ed_activo and ed_donde == donde
+    gfx_pen(tema.fondo_salida)
+    gfx_rect(x1, y1, x2, y2)
+    gfx_pen(tema.borde)
+    if activo
+        gfx_pen(tema.acento)
+    end
+    gfx_box(x1, y1, x2, y2)
+    ty = y1 + (y2 - y1 + 1 - font_height()) / 2
+    if activo
+        # que el cursor se vea: el texto se corre a la izquierda si no cabe
+        desde = 0
+        while desde < ed_cursor and font_text_width(ed_texto[desde:ed_cursor]) > x2 - x1 - 8
+            desde = desde + 1
+        end
+        if ed_todo
+            gfx_pen(tema.seleccion)
+            gfx_rect(x1 + 2, ty, x1 + 3 + font_text_width(recortar(ed_texto[desde:], x2 - x1 - 5)), ty + font_height() - 1)
+        end
+        gfx_pen(tema.texto)
+        texto_en(x1 + 3, ty, ed_texto[desde:], x2 - x1 - 5)
+        cx = x1 + 3 + font_text_width(ed_texto[desde:ed_cursor])
+        gfx_pen(tema.cursor)
+        gfx_rect(cx, ty, cx + 1, ty + font_height() - 1)
+    else
+        gfx_pen(tema.texto)
+        if tenue
+            gfx_pen(tema.tenue)
+        end
+        texto_en(x1 + 3, ty, valor, x2 - x1 - 5)
+    end
+end

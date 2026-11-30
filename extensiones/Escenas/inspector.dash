@@ -1,0 +1,602 @@
+# Escenas: el inspector (docs/ESCENAS_UX.md, 2.7). Cuatro páginas por nodo: Propiedades, Comportamientos, Eventos y
+# Script. Cada fila: la marca "*" si no es el valor de fábrica (un clic lo devuelve), el nombre de la API con el
+# corto en el idioma del usuario al lado y en tenue ("x  posición x"), y un control según su tipo, sacado de
+# api/fragua.json: número con [-][+], casilla, 8 casillas de bits, texto, fichero con [...], nodo con [Elegir].
+#
+# Teclas con el inspector delante: arriba y abajo eligen la fila, Return escribe (Return otra vez lo pone, Esc lo
+# deja como estaba), izquierda y derecha bajan y suben un número (con Mayúsculas, de 10 en 10), espacio cambia una
+# casilla.
+
+const IN_PAG_PROP = 0
+const IN_PAG_COMP = 1
+const IN_PAG_EVEN = 2
+const IN_PAG_SCRIPT = 3
+
+struct Fila
+    clave: String        # "@name", "@groups", "@script", "@scene", "p:x" (una propiedad), "b0:speed" (del comportamiento 0), "t:" un título
+    etiqueta: String     # el nombre de la API
+    corto: String        # el nombre corto en el idioma del usuario
+    tipo: String         # el de la API (Int, Fixed, Bool, String, Image...) o Name, Groups, Script, Title, Info
+    def: Json            # su definición en la API (nil en las que no son de la API)
+    cambiada: Bool = false
+    y1: Int = 0
+    y2: Int = 0
+end
+
+var in_filas: [Fila] = []
+var in_fila: Int = -1             # la fila elegida (con el teclado)
+var in_desde: Int = 0             # la primera que se ve (desplazamiento)
+var in_eligiendo: String = ""     # la clave de la fila de un nodo que espera un clic en el árbol o en la vista
+var in_mensaje: String = ""
+
+# --- Las filas de un nodo ---
+
+func _in_fila(clave: String, etiqueta: String, corto: String, tipo: String, def: Json)
+    in_filas.push(Fila(clave, etiqueta, corto, tipo, def))
+end
+
+func _in_titulo(t: String)
+    _in_fila("t:", t, "", "Title", nil)
+end
+
+func in_hacer_filas(e: Escena, n: Nodo, pagina: Int)
+    in_filas.clear()
+    if n == nil
+        return
+    end
+    if pagina == IN_PAG_PROP
+        _in_fila("@name", "name", tr(400, "nombre"), "Name", nil)
+        if n.tipo == "Instance"
+            _in_fila("@scene", "scene", tr(401, "escena"), "Scene", nil)
+        end
+        comunes = json_get(es_api, "common_props")
+        _in_titulo("Node")
+        i = 0
+        while i < json_length(comunes)
+            k = json_name_at(comunes, i)
+            d = json_value_at(comunes, i)
+            _in_fila("p:" + k, k, api_corto(d), json_get_str(d, "type"), d)
+            i = i + 1
+        end
+        info = api_nodo(n.tipo)
+        ps = json_get(info, "props")
+        if json_length(ps) > 0
+            _in_titulo(n.tipo)
+            i = 0
+            while i < json_length(ps)
+                k = json_name_at(ps, i)
+                d = json_value_at(ps, i)
+                _in_fila("p:" + k, k, api_corto(d), json_get_str(d, "type"), d)
+                i = i + 1
+            end
+        end
+        _in_titulo(tr(402, "Grupos"))
+        _in_fila("@groups", "groups", tr(403, "grupos"), "Groups", nil)
+    elif pagina == IN_PAG_COMP
+        bs = json_get(n.resto, "behaviors")
+        i = 0
+        while i < json_length(bs)
+            b = json_at(bs, i)
+            tb = json_get_str(b, "type")
+            def = json_get(json_get(es_api, "behaviors"), tb)
+            _in_fila("c:#{i}", tb, api_corto(def), "Behavior", def)
+            ps = json_get(def, "props")
+            k = 0
+            while k < json_length(ps)
+                nk = json_name_at(ps, k)
+                d = json_value_at(ps, k)
+                _in_fila("b#{i}:" + nk, nk, api_corto(d), json_get_str(d, "type"), d)
+                k = k + 1
+            end
+            i = i + 1
+        end
+        if json_length(bs) == 0
+            _in_fila("i:", tr(404, "Sin comportamientos."), "", "Info", nil)
+        end
+    elif pagina == IN_PAG_EVEN
+        evs = json_get(n.resto, "events")
+        i = 0
+        while i < json_length(evs)
+            _in_fila("e:#{i}", "#{i + 1}", in_resumen_evento(json_at(evs, i)), "Event", nil)
+            i = i + 1
+        end
+        if json_length(evs) == 0
+            _in_fila("i:", tr(405, "Sin eventos."), "", "Info", nil)
+        end
+        _in_fila("i:", tr(406, "La hoja de eventos llega en la fase 5: hoy se ven aquí y se cambian en el fichero."), "", "Info", nil)
+    else
+        _in_fila("@script", "script", tr(407, "script"), "Script", nil)
+        _in_fila("i:", tr(408, "El nombre de un struct del juego que cumple Script (Player, Enemy). Su código va en un .dash tuyo: Forja no lo toca."), "", "Info", nil)
+    end
+    for f in in_filas
+        f.cambiada = in_cambiada(n, f)
+    end
+end
+
+func in_resumen_evento(ev: Json) -> String
+    t = json_get_str(ev, "signal")
+    if json_get_str(ev, "if_group") != ""
+        t = t + " [" + json_get_str(ev, "if_group") + "]"
+    end
+    t = t + " >"
+    acs = json_get(ev, "actions")
+    i = 0
+    while i < json_length(acs)
+        a = json_at(acs, i)
+        if i > 0
+            t = t + ","
+        end
+        t = t + " " + json_get_str(a, "do")
+        for k in ["var", "file", "scene", "anim", "target"]
+            if json_get_str(a, k) != ""
+                t = t + " " + json_get_str(a, k)
+            end
+        end
+        if json_has(a, "value")
+            t = t + " #{json_get_int(a, "value")}"
+        end
+        i = i + 1
+    end
+    return t
+end
+
+# --- Leer y poner el valor de una fila ---
+
+# El comportamiento i del nodo (nil si no está)
+func in_comp(n: Nodo, i: Int) -> Json
+    return json_at(json_get(n.resto, "behaviors"), i)
+end
+
+func _in_num_comp(clave: String) -> Int
+    p = str_find(clave, ":")
+    return Int(clave[1:p])
+end
+
+func _in_prop_de(clave: String) -> String
+    return clave[str_find(clave, ":") + 1:]
+end
+
+# El valor tal cual (Json); con el de fábrica si no está puesto
+func in_valor(n: Nodo, f: Fila) -> Json
+    c = f.clave
+    if str_starts(c, "p:")
+        v = es_prop(n, _in_prop_de(c))
+        if v == nil
+            return json_get(f.def, "default")
+        end
+        return v
+    end
+    if str_starts(c, "b")
+        b = in_comp(n, _in_num_comp(c))
+        v = json_get(json_get(b, "props"), _in_prop_de(c))
+        if v == nil
+            return json_get(f.def, "default")
+        end
+        return v
+    end
+    return nil
+end
+
+func in_cambiada(n: Nodo, f: Fila) -> Bool
+    c = f.clave
+    if str_starts(c, "p:")
+        return json_has(n.props, _in_prop_de(c))
+    end
+    if str_starts(c, "b")
+        b = in_comp(n, _in_num_comp(c))
+        return json_has(json_get(b, "props"), _in_prop_de(c))
+    end
+    return false
+end
+
+# Un número con decimales (de un Fixed) en centésimas: "2.5" -> 250; "-0.35" -> -35
+func centesimas(t: String) -> Int
+    s = str_trim(str_replace(t, ",", "."))
+    neg = str_starts(s, "-")
+    if neg
+        s = s[1:]
+    end
+    p = str_find(s, ".")
+    ent = s
+    dec = ""
+    if p >= 0
+        ent = s[0:p]
+        dec = s[p + 1:]
+    end
+    dec = dec + "00"
+    v = 0
+    if ent != ""
+        v = Int(ent) * 100
+    end
+    v = v + Int(dec[0:2])
+    if neg
+        return -v
+    end
+    return v
+end
+
+func texto_centesimas(v: Int) -> String
+    signo = ""
+    a = v
+    if a < 0
+        signo = "-"
+        a = -a
+    end
+    t = signo + "#{a / 100}"
+    r = a % 100
+    if r == 0
+        return t
+    end
+    if r % 10 == 0
+        return t + ".#{r / 10}"
+    end
+    if r < 10
+        return t + ".0#{r}"
+    end
+    return t + ".#{r}"
+end
+
+# Lo que se enseña de un valor
+func in_texto(n: Nodo, f: Fila) -> String
+    t = f.tipo
+    if t == "Name"
+        return n.nombre
+    end
+    if t == "Scene"
+        return json_get_str(n.resto, "scene")
+    end
+    if t == "Groups"
+        return str_join(es_grupos(n), ", ")
+    end
+    if t == "Script"
+        return json_get_str(n.resto, "script")
+    end
+    v = in_valor(n, f)
+    if v == nil
+        return ""
+    end
+    if t == "Rect" or t == "Point" or t == "Circle" or (t == "Limits" and v.kind == JSON_ARRAY)
+        r = ""
+        i = 0
+        while i < json_length(v)
+            if i > 0
+                r = r + " "
+            end
+            r = r + json_write(json_at(v, i))
+            i = i + 1
+        end
+        return r
+    end
+    if t == "Animations"
+        r = ""
+        i = 0
+        while i < json_length(v)
+            if i > 0
+                r = r + ", "
+            end
+            r = r + json_name_at(v, i) + " (#{json_length(json_get(json_value_at(v, i), "frames"))})"
+            i = i + 1
+        end
+        return r
+    end
+    if t == "Spawn"
+        r = ""
+        i = 0
+        while i < json_length(v)
+            if i > 0
+                r = r + ", "
+            end
+            r = r + json_name_at(v, i) + " > " + json_str(json_value_at(v, i))
+            i = i + 1
+        end
+        return r
+    end
+    if v.kind == JSON_STRING
+        return v.text
+    end
+    return json_write(v)
+end
+
+# El texto con el que se empieza a escribir un valor
+func in_texto_editar(n: Nodo, f: Fila) -> String
+    if f.tipo == "Animations" or f.tipo == "Spawn"
+        v = in_valor(n, f)
+        if v == nil
+            return "{}"
+        end
+        return es_compacto(v)
+    end
+    return in_texto(n, f)
+end
+
+func in_editable(f: Fila) -> Bool
+    t = f.tipo
+    return t != "Title" and t != "Info" and t != "Bool" and t != "Behavior" and t != "Event" and json_get_str(f.def, "control") != "bits"
+end
+
+func in_es_numero(f: Fila) -> Bool
+    return (f.tipo == "Int" or f.tipo == "Color" or f.tipo == "Fixed") and json_get_str(f.def, "control") != "bits"
+end
+
+func in_es_fichero(f: Fila) -> Bool
+    return f.tipo == "Image" or f.tipo == "Sound" or f.tipo == "Map" or f.tipo == "Scene" or f.tipo == "Music"
+end
+
+# Un número entero con sumas y restas ("128+16"); da false en in_num_bien si no lo es
+var in_num_bien: Bool = true
+
+func in_entero(t: String) -> Int
+    in_num_bien = true
+    s = str_replace(str_trim(t), " ", "")
+    if s == ""
+        in_num_bien = false
+        return 0
+    end
+    total = 0
+    signo = 1
+    num = 0
+    hay = false
+    i = 0
+    while i < s.length
+        c = str_code(s, i)
+        if c >= 48 and c <= 57
+            num = num * 10 + c - 48
+            hay = true
+        elif c == 43 or c == 45
+            if hay
+                total = total + signo * num
+            elif i > 0
+                in_num_bien = false
+                return 0
+            end
+            num = 0
+            hay = false
+            signo = 1
+            if c == 45
+                signo = -1
+            end
+        else
+            in_num_bien = false
+            return 0
+        end
+        i = i + 1
+    end
+    if not hay
+        in_num_bien = false
+        return 0
+    end
+    return total + signo * num
+end
+
+func _in_es_nombre(t: String) -> Bool
+    if t == ""
+        return false
+    end
+    i = 0
+    while i < t.length
+        c = str_code(t, i)
+        ok = (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95 or (i > 0 and c >= 48 and c <= 57)
+        if not ok
+            return false
+        end
+        i = i + 1
+    end
+    return true
+end
+
+# Pone en el nodo el valor de una fila (de un Json ya bueno)
+func _in_poner(n: Nodo, f: Fila, v: Json)
+    c = f.clave
+    if str_starts(c, "p:")
+        es_poner(n, _in_prop_de(c), v)
+    elif str_starts(c, "b")
+        b = in_comp(n, _in_num_comp(c))
+        ps = json_get(b, "props")
+        if ps == nil
+            ps = json_object()
+            json_set(b, "props", ps)
+        end
+        d = json_get(f.def, "default")
+        if v == nil or (d != nil and es_igual(d, v))
+            json_remove(ps, _in_prop_de(c))
+            if json_length(ps) == 0
+                json_remove(b, "props")
+            end
+        else
+            json_set(ps, _in_prop_de(c), v)
+        end
+    end
+end
+
+# Lo escrito en una fila, al acabar (Return). true si se puso; si no, in_mensaje dice por qué
+func in_poner_texto(e: Escena, n: Nodo, f: Fila, t0: String) -> Bool
+    in_mensaje = ""
+    t = str_trim(t0)
+    tipo = f.tipo
+    que = hueco2(tr(410, "cambiar %1 de %2"), f.etiqueta, n.nombre)
+    if tipo == "Name"
+        if t == ""
+            in_mensaje = tr(411, "Un nodo necesita nombre.")
+            return false
+        end
+        if str_contains(t, "/")
+            in_mensaje = tr(412, "Un nombre no lleva \"/\": separa los nodos en las rutas.")
+            return false
+        end
+        i = es_por_id(e, n.id)
+        libre = es_nombre_libre(e, e.padre[i], t, n.id)
+        if t == n.nombre
+            return true
+        end
+        _in_apuntar(e, hueco2(tr(413, "renombrar %1 a %2"), n.nombre, libre))
+        n.nombre = libre
+        if libre != t
+            in_mensaje = hueco(tr(414, "Ya hay un hermano con ese nombre: se llama %1."), libre)
+        end
+        return true
+    end
+    if tipo == "Groups"
+        var gs: [String] = []
+        for g in str_split(t, ",")
+            g2 = str_trim(g)
+            if g2 != "" and not gs.has(g2)
+                gs.push(g2)
+            end
+        end
+        _in_apuntar(e, que)
+        es_poner_grupos(n, gs)
+        return true
+    end
+    if tipo == "Script"
+        if t != "" and not _in_es_nombre(t)
+            in_mensaje = tr(415, "El script es el nombre de un struct de Dash: letras, cifras y _, sin espacios.")
+            return false
+        end
+        _in_apuntar(e, que)
+        if t == ""
+            json_remove(n.resto, "script")
+        else
+            json_set(n.resto, "script", json_string(t))
+        end
+        return true
+    end
+    if tipo == "Scene"
+        if t == ""
+            in_mensaje = tr(416, "Una instancia necesita su escena (.escena).")
+            return false
+        end
+        _in_apuntar(e, que)
+        json_set(n.resto, "scene", json_string(t))
+        return true
+    end
+    var v: Json = nil
+    if tipo == "Int" or tipo == "Color"
+        x = in_entero(t)
+        if not in_num_bien
+            in_mensaje = tr(417, "Eso no es un número entero.")
+            return false
+        end
+        if json_has(f.def, "min") and x < json_get_int(f.def, "min")
+            x = json_get_int(f.def, "min")
+            in_mensaje = hueco(tr(418, "Fuera de rango: se queda en %1."), "#{x}")
+        end
+        if json_has(f.def, "max") and x > json_get_int(f.def, "max")
+            x = json_get_int(f.def, "max")
+            in_mensaje = hueco(tr(418, "Fuera de rango: se queda en %1."), "#{x}")
+        end
+        v = json_int(x)
+    elif tipo == "Fixed"
+        s = str_replace(t, ",", ".")
+        v = json_number(s)
+        if v == nil
+            in_mensaje = tr(419, "Eso no es un número (con punto para los decimales: 2.5).")
+            return false
+        end
+        # se guarda como lo escribiría Fragua: sin ceros de sobra
+        v = json_number(texto_centesimas(centesimas(s)))
+    elif tipo == "Rect" or tipo == "Point" or tipo == "Circle" or tipo == "Limits"
+        if tipo == "Limits" and (t == "map" or t == "")
+            v = json_string("map")
+        else
+            cuantos = 4
+            if tipo == "Point" or tipo == "Limits"
+                cuantos = 2
+            elif tipo == "Circle"
+                cuantos = 3
+            end
+            partes = str_split(str_replace(str_replace(t, ",", " "), "  ", " "), " ")
+            a = json_array()
+            for p in partes
+                if p != ""
+                    x = in_entero(p)
+                    if not in_num_bien
+                        in_mensaje = hueco(tr(420, "Se esperan %1 números enteros separados por espacios."), "#{cuantos}")
+                        return false
+                    end
+                    json_push(a, json_int(x))
+                end
+            end
+            if json_length(a) != cuantos
+                in_mensaje = hueco(tr(420, "Se esperan %1 números enteros separados por espacios."), "#{cuantos}")
+                return false
+            end
+            v = a
+        end
+    elif tipo == "Animations" or tipo == "Spawn"
+        v = json_parse(t)
+        if v == nil or v.kind != JSON_OBJECT
+            in_mensaje = tr(421, "Se espera un objeto JSON: {\"walk\": {\"frames\": [0, 1], \"speed\": 8}}")
+            return false
+        end
+    else
+        v = json_string(t)
+        if t == ""
+            v = json_get(f.def, "default")
+        end
+    end
+    _in_apuntar(e, que)
+    _in_poner(n, f, v)
+    return true
+end
+
+# -/+ en un número: paso 1 (10 con Mayúsculas) o, en un Fixed, 0,25 (1 con Mayúsculas; 0,05 si su rango es corto)
+func in_sumar(e: Escena, n: Nodo, f: Fila, signo: Int, grande: Bool)
+    v = in_valor(n, f)
+    if f.tipo == "Fixed"
+        paso = 25
+        if json_has(f.def, "max") and json_has(f.def, "min") and json_get_int(f.def, "max") - json_get_int(f.def, "min") <= 2
+            paso = 5
+        end
+        if grande
+            paso = 100
+        end
+        actual = 0
+        if v != nil
+            actual = centesimas(v.text)
+        end
+        in_poner_texto_rafaga(e, n, f, texto_centesimas(actual + signo * paso))
+    else
+        paso = 1
+        if grande
+            paso = 10
+        end
+        in_poner_texto_rafaga(e, n, f, "#{json_num(v) + signo * paso}")
+    end
+end
+
+# Como in_poner_texto, pero las pulsaciones seguidas en la misma fila son un solo paso de deshacer
+func in_poner_texto_rafaga(e: Escena, n: Nodo, f: Fila, t: String)
+    es_apuntar_clave(e, hueco2(tr(410, "cambiar %1 de %2"), f.etiqueta, n.nombre), "fila:#{n.id}:" + f.clave)
+    _in_saltar_apunte = true
+    in_poner_texto(e, n, f, t)
+    _in_saltar_apunte = false
+end
+
+var _in_saltar_apunte: Bool = false
+
+func _in_apuntar(e: Escena, que: String)
+    if not _in_saltar_apunte
+        es_apuntar(e, que)
+    end
+end
+
+func in_casilla(e: Escena, n: Nodo, f: Fila)
+    v = in_valor(n, f)
+    es_apuntar(e, hueco2(tr(410, "cambiar %1 de %2"), f.etiqueta, n.nombre))
+    _in_poner(n, f, json_bool(not json_true(v)))
+end
+
+func in_bit(e: Escena, n: Nodo, f: Fila, bit: Int)
+    v = json_num(in_valor(n, f)) ^ (1 << bit)
+    es_apuntar(e, hueco2(tr(410, "cambiar %1 de %2"), f.etiqueta, n.nombre))
+    _in_poner(n, f, json_int(v))
+end
+
+# El "*": vuelve al valor de fábrica
+func in_fabrica(e: Escena, n: Nodo, f: Fila)
+    if not in_cambiada(n, f)
+        return
+    end
+    es_apuntar(e, hueco2(tr(422, "devolver %1 de %2 al de fábrica"), f.etiqueta, n.nombre))
+    _in_poner(n, f, nil)
+end

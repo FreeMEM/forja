@@ -1,0 +1,13 @@
+# Escenas: el editor de escenas de Fragua (docs/ESCENAS_UX.md)
+nombre = Escenas
+version = 0.2
+autor = FreeMEM
+licencia = MIT
+descripcion = El editor de escenas de Fragua: el árbol de nodos, la vista y el inspector, con deshacer. F5 guarda, pasa las escenas a Dash (con la orden Escena de Fragua) y juega. Necesita Fragua: su fragua.json y su orden Escena van junto al editor.
+programa = Escenas
+arranque = menu
+tipos = .escena
+sucesos = guardado compilado
+nuevo = _Escena | escena | Una escena de Fragua: un árbol de nodos (imágenes, cuerpos, áreas, mapas, textos) que se coloca a ojo y se juega con F5.
+descripcion.english = Fragua's scene editor: the node tree, the view and the inspector, with undo. F5 saves, turns the scenes into Dash (with Fragua's Escena command) and plays. Needs Fragua: its fragua.json and its Escena command go next to the editor.
+nuevo.english = _Scene | escena | A Fragua scene: a tree of nodes (pictures, bodies, areas, maps, labels) placed by eye and played with F5.

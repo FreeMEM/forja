@@ -1,0 +1,912 @@
+# Escenas: el modelo de una escena de Fragua (.escena, docs/ESCENAS.md de Fragua) para el editor de Forja.
+#
+#   e = es_leer(ruta)            # nil si no se puede (es_error dice por qué)
+#   es_escribir(e, ruta)         # JSON estable: una propiedad por línea, en orden fijo
+#   es_apuntar(e, "mover Jugador")   # antes de cada cambio (deshacer)
+#   es_deshacer(e) / es_rehacer(e)
+#
+# Lo que el editor no entiende (claves nuevas de un nodo o de la escena) se guarda tal cual, en su orden: nunca se
+# pierde al guardar. Los textos van en Latin-1 dentro del editor y en UTF-8 en el fichero.
+#
+# Lo que sabe de los nodos (tipos, propiedades, valores de fábrica, rangos y nombres) sale de api/fragua.json de
+# Fragua: aquí no hay ninguna lista escrita a mano.
+
+import "lib/json.dash"
+
+const ES_MAX_DESHACER_BYTES = 262144   # lo que guarda la pila de deshacer como mucho (luego olvida lo más viejo)
+
+struct Nodo
+    id: Int
+    tipo: String
+    nombre: String
+    props: Json           # un objeto: las propiedades que no son las de fábrica
+    resto: Json           # un objeto: las demás claves (scene, groups, script, behaviors, events...), en su orden
+    hijos: [Nodo]
+    abierto: Bool = true  # en el árbol
+    oculto: Bool = false  # solo en el editor: no se ve en la vista (H)
+    bloqueado: Bool = false   # solo en el editor: no se elige en la vista (L)
+end
+
+# Un paso de deshacer: la escena entera en texto (es pequeña) y lo que había elegido
+struct Paso
+    texto: String
+    elegido: String       # la ruta del nodo elegido
+    que: String           # "mover Jugador"
+    version: Int
+    marcas: String        # las ramas plegadas y los ocultos y bloqueados: "c:ruta|h:ruta|l:ruta|"
+end
+
+struct Escena
+    ruta: String          # "" sin guardar
+    nombre: String        # el de la pestaña
+    doc: Json             # las claves de arriba (fragua, name, projection, editor...) menos root, en su orden
+    raiz: Nodo
+    elegido: Int = -1     # el id del nodo elegido
+    deshacer: [Paso]
+    rehacer: [Paso]
+    version: Int = 0
+    version_guardada: Int = 0
+    lista: [Nodo]         # los nodos en orden del árbol (es_indexar)
+    prof: [Int]
+    padre: [Int]          # el número en lista del padre (-1 la raíz)
+    # la vista (se guarda en "editor")
+    zoom: Int = 0         # 0: aún no se ha elegido
+    vx: Int = 0           # la esquina de arriba a la izquierda de la vista, en píxeles del juego
+    vy: Int = 0
+    rejilla: Int = 16
+    ver_rejilla: Bool = true
+    iman: Bool = true
+    calidad: Int = -1     # 0 Cajas, 1 Aproximada, 2 Fiel; -1: la de la pantalla
+    capa: Int = -9999     # el filtro de capas de la vista (-9999: todas)
+    pagina: Int = 0       # la página del inspector
+    fecha: Int = 0        # la fecha del fichero al leerlo (para ver si cambió fuera)
+    solo_lectura: Bool = false
+end
+
+var es_error: String = ""
+var es_api: Json = nil
+var es_api_ruta: String = ""
+var es_ingles: Bool = false      # los nombres cortos en inglés (con el catálogo inglés de Forja)
+var _es_ids: Int = 0
+var es_aviso_deshacer: String = ""   # "se olvidaron pasos viejos" (una vez)
+
+# --- La API de Fragua ---
+
+func es_leer_api(ruta: String) -> Bool
+    t = file_read_text(ruta)
+    if t == nil
+        return false
+    end
+    j = json_parse(utf8_to_latin1(t))
+    if j == nil or json_get(j, "nodes") == nil
+        return false
+    end
+    es_api = j
+    es_api_ruta = ruta
+    return true
+end
+
+func api_nodo(tipo: String) -> Json
+    return json_get(json_get(es_api, "nodes"), tipo)
+end
+
+func api_tipos() -> [String]
+    var r: [String] = []
+    ns = json_get(es_api, "nodes")
+    i = 0
+    while i < json_length(ns)
+        r.push(json_name_at(ns, i))
+        i = i + 1
+    end
+    return r
+end
+
+# La definición de una propiedad del nodo (las comunes y las de su tipo); nil si no la tiene
+func api_prop(tipo: String, k: String) -> Json
+    p = json_get(json_get(es_api, "common_props"), k)
+    if p != nil
+        return p
+    end
+    return json_get(json_get(api_nodo(tipo), "props"), k)
+end
+
+# El nombre corto en el idioma del usuario ("posición x"); "" si la API no lo trae
+func api_corto(def: Json) -> String
+    if es_ingles
+        return json_get_str(def, "name_en")
+    end
+    return json_get_str(def, "name_es")
+end
+
+func api_ayuda(def: Json) -> String
+    if es_ingles
+        return json_get_str(def, "en")
+    end
+    return json_get_str(def, "es")
+end
+
+# --- Nodos ---
+
+func es_nodo(tipo: String, nombre: String) -> Nodo
+    _es_ids = _es_ids + 1
+    var h: [Nodo] = []
+    return Nodo(_es_ids, tipo, nombre, json_object(), json_object(), h, true)
+end
+
+func _es_nodo_de(j: Json) -> Nodo
+    n = es_nodo(json_get_str(j, "type"), json_get_str(j, "name"))
+    p = json_get(j, "props")
+    if p != nil and p.kind == JSON_OBJECT
+        n.props = p
+    end
+    i = 0
+    while i < json_length(j)
+        k = json_name_at(j, i)
+        if k != "type" and k != "name" and k != "props" and k != "children"
+            json_set(n.resto, k, json_value_at(j, i))
+        end
+        i = i + 1
+    end
+    hs = json_get(j, "children")
+    i = 0
+    while i < json_length(hs)
+        n.hijos.push(_es_nodo_de(json_at(hs, i)))
+        i = i + 1
+    end
+    return n
+end
+
+func es_prop(n: Nodo, k: String) -> Json
+    return json_get(n.props, k)
+end
+
+func es_prop_int(n: Nodo, k: String, defecto: Int) -> Int
+    v = json_get(n.props, k)
+    if v == nil or v.kind != JSON_NUMBER
+        return defecto
+    end
+    return v.num
+end
+
+func es_x(n: Nodo) -> Int
+    return es_prop_int(n, "x", 0)
+end
+
+func es_y(n: Nodo) -> Int
+    return es_prop_int(n, "y", 0)
+end
+
+func es_z(n: Nodo) -> Int
+    return es_prop_int(n, "z_index", 0)
+end
+
+func es_visible(n: Nodo) -> Bool
+    v = json_get(n.props, "visible")
+    return v == nil or json_true(v)
+end
+
+# El valor de fábrica de una propiedad, como Json (nil si no tiene)
+func es_defecto(n: Nodo, k: String) -> Json
+    return json_get(api_prop(n.tipo, k), "default")
+end
+
+func es_igual(a: Json, b: Json) -> Bool
+    if a == nil or b == nil
+        return a == nil and b == nil
+    end
+    return es_compacto(a) == es_compacto(b)
+end
+
+# Pone una propiedad; con el valor de fábrica, la quita (el fichero solo guarda lo cambiado)
+func es_poner(n: Nodo, k: String, v: Json)
+    d = es_defecto(n, k)
+    if v == nil or (d != nil and es_igual(d, v))
+        json_remove(n.props, k)
+    else
+        json_set(n.props, k, v)
+    end
+end
+
+func es_grupos(n: Nodo) -> [String]
+    var r: [String] = []
+    g = json_get(n.resto, "groups")
+    i = 0
+    while i < json_length(g)
+        r.push(json_str(json_at(g, i)))
+        i = i + 1
+    end
+    return r
+end
+
+func es_poner_grupos(n: Nodo, gs: [String])
+    if gs.length == 0
+        json_remove(n.resto, "groups")
+        return
+    end
+    a = json_array()
+    for g in gs
+        json_push(a, json_string(g))
+    end
+    json_set(n.resto, "groups", a)
+end
+
+# --- El índice: los nodos en orden del árbol ---
+
+func _es_indexar(e: Escena, n: Nodo, prof: Int, padre: Int)
+    i = e.lista.length
+    e.lista.push(n)
+    e.prof.push(prof)
+    e.padre.push(padre)
+    for h in n.hijos
+        _es_indexar(e, h, prof + 1, i)
+    end
+end
+
+func es_indexar(e: Escena)
+    e.lista.clear()
+    e.prof.clear()
+    e.padre.clear()
+    _es_indexar(e, e.raiz, 0, -1)
+end
+
+# El número en lista del nodo con ese id; -1 si no está
+func es_por_id(e: Escena, id: Int) -> Int
+    i = 0
+    while i < e.lista.length
+        if e.lista[i].id == id
+            return i
+        end
+        i = i + 1
+    end
+    return -1
+end
+
+func es_elegido(e: Escena) -> Nodo
+    i = es_por_id(e, e.elegido)
+    if i < 0
+        return nil
+    end
+    return e.lista[i]
+end
+
+# La ruta de un nodo desde la raíz ("Nivel/Jugador/Caja"), con el nombre de la raíz delante
+func es_ruta(e: Escena, i: Int) -> String
+    if i < 0
+        return ""
+    end
+    r = e.lista[i].nombre
+    p = e.padre[i]
+    while p >= 0
+        r = e.lista[p].nombre + "/" + r
+        p = e.padre[p]
+    end
+    return r
+end
+
+func es_por_ruta(e: Escena, ruta: String) -> Int
+    i = 0
+    while i < e.lista.length
+        if es_ruta(e, i) == ruta
+            return i
+        end
+        i = i + 1
+    end
+    return -1
+end
+
+# Un nodo de la escena por una ruta de Fragua desde otro (la de Camera2D.target: "Player", "../X", "/Nivel/X")
+func es_buscar_ruta(e: Escena, desde: Int, ruta: String) -> Int
+    if ruta == ""
+        return -1
+    end
+    i = desde
+    r = ruta
+    if str_starts(r, "/")
+        i = -1
+        r = r[1:]
+    end
+    for trozo in str_split(r, "/")
+        if trozo == "" or trozo == "."
+            continue
+        end
+        if trozo == ".."
+            if i >= 0
+                i = e.padre[i]
+            end
+            continue
+        end
+        if i < 0
+            if e.lista[0].nombre != trozo
+                return -1
+            end
+            i = 0
+            continue
+        end
+        encontrado = -1
+        k = i + 1
+        while k < e.lista.length
+            if e.padre[k] == i and e.lista[k].nombre == trozo
+                encontrado = k
+                break
+            end
+            k = k + 1
+        end
+        if encontrado < 0
+            return -1
+        end
+        i = encontrado
+    end
+    return i
+end
+
+# Lo que se ve en el árbol: sin los hijos de las ramas plegadas
+func es_visible_arbol(e: Escena, i: Int) -> Bool
+    p = e.padre[i]
+    while p >= 0
+        if not e.lista[p].abierto
+            return false
+        end
+        p = e.padre[p]
+    end
+    return true
+end
+
+# La posición en el mundo (la suma de las de sus padres)
+func es_gx(e: Escena, i: Int) -> Int
+    x = 0
+    k = i
+    while k >= 0
+        x = x + es_x(e.lista[k])
+        k = e.padre[k]
+    end
+    return x
+end
+
+func es_gy(e: Escena, i: Int) -> Int
+    y = 0
+    k = i
+    while k >= 0
+        y = y + es_y(e.lista[k])
+        k = e.padre[k]
+    end
+    return y
+end
+
+# Un nombre libre entre los hermanos de padre (el padre en lista; -1: la raíz): "Moneda", "Moneda2", "Moneda3"...
+func es_nombre_libre(e: Escena, padre: Int, base: String, salvo: Int) -> String
+    if padre < 0
+        return base
+    end
+    b = base
+    # sin las cifras del final
+    while b.length > 1 and str_code(b, b.length - 1) >= 48 and str_code(b, b.length - 1) <= 57
+        b = b[0:b.length - 1]
+    end
+    nombre = base
+    n = 1
+    while true
+        libre = true
+        for h in e.lista[padre].hijos
+            if h.nombre == nombre and h.id != salvo
+                libre = false
+            end
+        end
+        if libre
+            return nombre
+        end
+        n = n + 1
+        nombre = b + "#{n}"
+    end
+    return nombre
+end
+
+# --- Leer y escribir ---
+
+func es_nueva(nombre: String) -> Escena
+    var d: [Paso] = []
+    var r: [Paso] = []
+    var l: [Nodo] = []
+    var p: [Int] = []
+    var q: [Int] = []
+    doc = json_object()
+    json_set(doc, "fragua", json_int(1))
+    json_set(doc, "name", json_string(nombre))
+    e = Escena("", nombre + ".escena", doc, es_nodo("Node2D", nombre), -1, d, r, 0, 0, l, p, q)
+    es_indexar(e)
+    e.elegido = e.raiz.id
+    return e
+end
+
+# Pone la escena desde su JSON (al leer y al deshacer); false si no vale
+func _es_desde_json(e: Escena, j: Json) -> Bool
+    if j == nil or j.kind != JSON_OBJECT
+        es_error = tr(300, "No es una escena: no es un objeto JSON.")
+        return false
+    end
+    if json_get_int(j, "fragua") != 1
+        es_error = tr(301, "No es una escena de Fragua (le falta \"fragua\": 1), o es de una versión más nueva.")
+        return false
+    end
+    r = json_get(j, "root")
+    if r == nil or r.kind != JSON_OBJECT
+        es_error = tr(302, "La escena no tiene nodo raíz (\"root\").")
+        return false
+    end
+    doc = json_object()
+    i = 0
+    while i < json_length(j)
+        if json_name_at(j, i) != "root"
+            json_set(doc, json_name_at(j, i), json_value_at(j, i))
+        end
+        i = i + 1
+    end
+    e.doc = doc
+    e.raiz = _es_nodo_de(r)
+    es_indexar(e)
+    return true
+end
+
+func _es_editor_leer(e: Escena)
+    ed = json_get(e.doc, "editor")
+    if ed == nil
+        return
+    end
+    if json_has(ed, "grid")
+        e.rejilla = json_get_int(ed, "grid")
+        if e.rejilla < 2
+            e.rejilla = 16
+        end
+    end
+    if json_has(ed, "show_grid")
+        e.ver_rejilla = json_get_bool(ed, "show_grid")
+    end
+    if json_has(ed, "snap")
+        e.iman = json_get_bool(ed, "snap")
+    end
+    if json_has(ed, "zoom")
+        e.zoom = json_get_int(ed, "zoom")
+    end
+    if json_has(ed, "view")
+        v = json_get(ed, "view")
+        e.vx = json_num(json_at(v, 0))
+        e.vy = json_num(json_at(v, 1))
+    end
+    if json_has(ed, "quality")
+        q = json_get_str(ed, "quality")
+        if q == "boxes"
+            e.calidad = 0
+        elif q == "approx"
+            e.calidad = 1
+        elif q == "true"
+            e.calidad = 2
+        end
+    end
+    cerrados = json_get(ed, "closed")
+    i = 0
+    while i < json_length(cerrados)
+        k = es_por_ruta(e, json_str(json_at(cerrados, i)))
+        if k >= 0
+            e.lista[k].abierto = false
+        end
+        i = i + 1
+    end
+end
+
+func _es_editor_poner(e: Escena)
+    ed = json_get(e.doc, "editor")
+    if ed == nil
+        ed = json_object()
+    end
+    json_set(ed, "grid", json_int(e.rejilla))
+    json_set(ed, "show_grid", json_bool(e.ver_rejilla))
+    json_set(ed, "snap", json_bool(e.iman))
+    if e.zoom > 0
+        json_set(ed, "zoom", json_int(e.zoom))
+    end
+    v = json_array()
+    json_push(v, json_int(e.vx))
+    json_push(v, json_int(e.vy))
+    json_set(ed, "view", v)
+    if e.calidad == 0
+        json_set(ed, "quality", json_string("boxes"))
+    elif e.calidad == 1
+        json_set(ed, "quality", json_string("approx"))
+    elif e.calidad == 2
+        json_set(ed, "quality", json_string("true"))
+    end
+    c = json_array()
+    i = 0
+    while i < e.lista.length
+        if not e.lista[i].abierto and e.lista[i].hijos.length > 0
+            json_push(c, json_string(es_ruta(e, i)))
+        end
+        i = i + 1
+    end
+    if json_length(c) > 0
+        json_set(ed, "closed", c)
+    else
+        json_remove(ed, "closed")
+    end
+    json_set(e.doc, "editor", ed)
+end
+
+func es_leer(ruta: String) -> Escena
+    es_error = ""
+    t = file_read_text(ruta)
+    if t == nil
+        es_error = hueco(tr(303, "No se puede leer %1."), ruta)
+        return nil
+    end
+    if str_contains(t, "\n<<<<<<< ") or str_starts(t, "<<<<<<< ")
+        es_error = tr(304, "El fichero tiene un conflicto de git sin resolver: no se puede abrir como escena. Ábrelo como texto en Forja.")
+        return nil
+    end
+    j = json_parse(utf8_to_latin1(t))
+    if j == nil
+        es_error = hueco(tr(305, "No es JSON válido: %1"), json_error())
+        return nil
+    end
+    e = es_nueva("X")
+    if not _es_desde_json(e, j)
+        return nil
+    end
+    e.ruta = ruta
+    e.nombre = es_base(ruta)
+    e.elegido = e.raiz.id
+    e.fecha = file_date(ruta)
+    _es_editor_leer(e)
+    return e
+end
+
+# El texto del fichero (en Latin-1): estable, una propiedad por línea y en orden fijo
+func es_texto(e: Escena) -> String
+    _es_editor_poner(e)
+    out = "{\n"
+    i = 0
+    puesto_root = false
+    while i < json_length(e.doc)
+        k = json_name_at(e.doc, i)
+        out = out + "  " + json_quote(k) + ": " + es_compacto(json_value_at(e.doc, i)) + ",\n"
+        i = i + 1
+    end
+    out = out + "  \"root\": " + _es_nodo_texto(e.raiz, 1) + "\n}\n"
+    return out
+end
+
+func _es_sangria(n: Int) -> String
+    s = ""
+    k = 0
+    while k < n
+        s = s + "  "
+        k = k + 1
+    end
+    return s
+end
+
+func _es_nodo_texto(n: Nodo, nivel: Int) -> String
+    s1 = _es_sangria(nivel + 1)
+    out = "{\n" + s1 + "\"type\": " + json_quote(n.tipo) + ",\n" + s1 + "\"name\": " + json_quote(n.nombre)
+    if json_length(n.props) > 0
+        out = out + ",\n" + s1 + "\"props\": {"
+        i = 0
+        while i < json_length(n.props)
+            if i > 0
+                out = out + ","
+            end
+            out = out + "\n" + s1 + "  " + json_quote(json_name_at(n.props, i)) + ": " + es_compacto(json_value_at(n.props, i))
+            i = i + 1
+        end
+        out = out + "\n" + s1 + "}"
+    end
+    i = 0
+    while i < json_length(n.resto)
+        k = json_name_at(n.resto, i)
+        v = json_value_at(n.resto, i)
+        out = out + ",\n" + s1 + json_quote(k) + ": "
+        if (k == "behaviors" or k == "events") and v.kind == JSON_ARRAY and json_length(v) > 0
+            # una línea por comportamiento o evento
+            out = out + "["
+            m = 0
+            while m < json_length(v)
+                if m > 0
+                    out = out + ","
+                end
+                out = out + "\n" + s1 + "  " + es_compacto(json_at(v, m))
+                m = m + 1
+            end
+            out = out + "\n" + s1 + "]"
+        else
+            out = out + es_compacto(v)
+        end
+        i = i + 1
+    end
+    if n.hijos.length > 0
+        out = out + ",\n" + s1 + "\"children\": ["
+        m = 0
+        for h in n.hijos
+            if m > 0
+                out = out + ","
+            end
+            out = out + "\n" + s1 + "  " + _es_nodo_texto(h, nivel + 2)
+            m = m + 1
+        end
+        out = out + "\n" + s1 + "]"
+    end
+    return out + "\n" + _es_sangria(nivel) + "}"
+end
+
+# Un valor JSON en una línea, con espacio tras ":" y ",": {"x": 1, "y": [2, 3]}
+func es_compacto(j: Json) -> String
+    if j == nil
+        return "null"
+    end
+    if j.kind == JSON_ARRAY
+        out = "["
+        i = 0
+        while i < json_length(j)
+            if i > 0
+                out = out + ", "
+            end
+            out = out + es_compacto(json_at(j, i))
+            i = i + 1
+        end
+        return out + "]"
+    end
+    if j.kind == JSON_OBJECT
+        out = "{"
+        i = 0
+        while i < json_length(j)
+            if i > 0
+                out = out + ", "
+            end
+            out = out + json_quote(json_name_at(j, i)) + ": " + es_compacto(json_value_at(j, i))
+            i = i + 1
+        end
+        return out + "}"
+    end
+    return json_write(j)
+end
+
+# El nodo como texto JSON (para copiar y pegar)
+func es_nodo_json(n: Nodo) -> String
+    return _es_nodo_texto(n, 0)
+end
+
+func es_nodo_de_texto(t: String) -> Nodo
+    j = json_parse(t)
+    if j == nil or j.kind != JSON_OBJECT or json_get_str(j, "type") == ""
+        return nil
+    end
+    return _es_nodo_de(j)
+end
+
+# Guarda: en un fichero nuevo y luego le cambia el nombre, para que un disco lleno no deje sin la escena buena
+func es_escribir(e: Escena, ruta: String) -> Bool
+    es_error = ""
+    json_set(e.doc, "name", json_string(e.raiz.nombre))
+    t = latin1_to_utf8(es_texto(e))
+    tmp = ruta + ".nueva"
+    if not file_write_text(tmp, t)
+        file_delete(tmp)
+        es_error = hueco(tr(306, "No se puede escribir %1 (¿disco lleno o protegido?). La escena del disco sigue como estaba."), ruta)
+        return false
+    end
+    if file_exists(ruta) and not file_delete(ruta)
+        file_delete(tmp)
+        es_error = hueco(tr(307, "No se puede cambiar %1: ¿está protegido?"), ruta)
+        return false
+    end
+    if not file_rename(tmp, ruta)
+        es_error = hueco(tr(306, "No se puede escribir %1 (¿disco lleno o protegido?). La escena del disco sigue como estaba."), ruta)
+        return false
+    end
+    e.ruta = ruta
+    e.nombre = es_base(ruta)
+    e.version_guardada = e.version
+    e.fecha = file_date(ruta)
+    return true
+end
+
+func es_cambiada(e: Escena) -> Bool
+    return e.version != e.version_guardada
+end
+
+# --- Deshacer ---
+
+var _es_version: Int = 0
+var _es_rafaga_clave: String = ""
+var _es_rafaga_ms: Int = 0
+
+func _es_marcas(e: Escena) -> String
+    t = ""
+    i = 0
+    while i < e.lista.length
+        n = e.lista[i]
+        if not n.abierto
+            t = t + "c:" + es_ruta(e, i) + "|"
+        end
+        if n.oculto
+            t = t + "h:" + es_ruta(e, i) + "|"
+        end
+        if n.bloqueado
+            t = t + "l:" + es_ruta(e, i) + "|"
+        end
+        i = i + 1
+    end
+    return t
+end
+
+func es_oculto(e: Escena, i: Int) -> Bool
+    k = i
+    while k >= 0
+        if e.lista[k].oculto
+            return true
+        end
+        k = e.padre[k]
+    end
+    return false
+end
+
+func es_bloqueado(e: Escena, i: Int) -> Bool
+    k = i
+    while k >= 0
+        if e.lista[k].bloqueado
+            return true
+        end
+        k = e.padre[k]
+    end
+    return false
+end
+
+func _es_foto(e: Escena, que: String) -> Paso
+    return Paso(es_texto(e), es_ruta(e, es_por_id(e, e.elegido)), que, e.version, _es_marcas(e))
+end
+
+func _es_bytes(ps: [Paso]) -> Int
+    t = 0
+    for p in ps
+        t = t + p.texto.length
+    end
+    return t
+end
+
+# Antes de un cambio: guarda cómo estaba. que dice qué se va a hacer ("mover Jugador"). Con clave, los cambios
+# seguidos con la misma clave en menos de medio segundo son un solo paso (una ráfaga de flechas)
+func es_apuntar_clave(e: Escena, que: String, clave: String)
+    ahora = time_ms()
+    if clave != "" and clave == _es_rafaga_clave and ahora - _es_rafaga_ms < 500 and e.deshacer.length > 0
+        _es_rafaga_ms = ahora
+        _es_version = _es_version + 1
+        e.version = _es_version
+        e.rehacer.clear()
+        return
+    end
+    _es_rafaga_clave = clave
+    _es_rafaga_ms = ahora
+    e.deshacer.push(_es_foto(e, que))
+    e.rehacer.clear()
+    _es_version = _es_version + 1
+    e.version = _es_version
+    while e.deshacer.length > 1 and _es_bytes(e.deshacer) > ES_MAX_DESHACER_BYTES
+        e.deshacer.remove(0)
+        es_aviso_deshacer = tr(308, "La pila de deshacer está llena: se olvidan los pasos más viejos.")
+    end
+end
+
+func es_apuntar(e: Escena, que: String)
+    es_apuntar_clave(e, que, "")
+end
+
+# Corta la ráfaga: el siguiente cambio es un paso aparte
+func es_fin_rafaga()
+    _es_rafaga_clave = ""
+end
+
+func _es_volver(e: Escena, p: Paso) -> Bool
+    j = json_parse(p.texto)
+    if j == nil or not _es_desde_json(e, j)
+        return false
+    end
+    for c in str_split(p.marcas, "|")
+        if c.length > 2
+            k = es_por_ruta(e, c[2:])
+            if k >= 0
+                if str_starts(c, "c:")
+                    e.lista[k].abierto = false
+                elif str_starts(c, "h:")
+                    e.lista[k].oculto = true
+                else
+                    e.lista[k].bloqueado = true
+                end
+            end
+        end
+    end
+    k = es_por_ruta(e, p.elegido)
+    if k < 0
+        k = 0
+    end
+    e.elegido = e.lista[k].id
+    e.version = p.version
+    return true
+end
+
+func es_que_deshacer(e: Escena) -> String
+    if e.deshacer.length == 0
+        return ""
+    end
+    return e.deshacer[e.deshacer.length - 1].que
+end
+
+func es_que_rehacer(e: Escena) -> String
+    if e.rehacer.length == 0
+        return ""
+    end
+    return e.rehacer[e.rehacer.length - 1].que
+end
+
+func es_deshacer(e: Escena) -> Bool
+    if e.deshacer.length == 0
+        return false
+    end
+    p = e.deshacer.pop()
+    e.rehacer.push(_es_foto(e, p.que))
+    es_fin_rafaga()
+    return _es_volver(e, p)
+end
+
+func es_rehacer(e: Escena) -> Bool
+    if e.rehacer.length == 0
+        return false
+    end
+    p = e.rehacer.pop()
+    e.deshacer.push(_es_foto(e, p.que))
+    es_fin_rafaga()
+    return _es_volver(e, p)
+end
+
+# --- Rutas de ficheros ---
+
+func es_cajon(ruta: String) -> String
+    i = ruta.length - 1
+    while i >= 0
+        c = ruta[i:i + 1]
+        if c == "/" or c == ":"
+            return ruta[0:i + 1]
+        end
+        i = i - 1
+    end
+    return ""
+end
+
+func es_base(ruta: String) -> String
+    return ruta[es_cajon(ruta).length:]
+end
+
+func es_sin_extension(ruta: String) -> String
+    b = es_base(ruta)
+    i = b.length - 1
+    while i > 0
+        if b[i:i + 1] == "."
+            return ruta[0:ruta.length - b.length + i]
+        end
+        i = i - 1
+    end
+    return ruta
+end
+
+# Una ruta del disco, relativa al cajón de la escena si está dentro (con /, como pide el formato)
+func es_relativa(e: Escena, ruta: String) -> String
+    c = es_cajon(e.ruta)
+    if c != "" and str_starts(str_lower(ruta), str_lower(c))
+        return ruta[c.length:]
+    end
+    return ruta
+end
+
+# La ruta en el disco de un fichero que nombra la escena (relativo a su cajón)
+func es_absoluta(e: Escena, nombre: String) -> String
+    if nombre == "" or str_contains(nombre, ":")
+        return nombre
+    end
+    return es_cajon(e.ruta) + nombre
+end

@@ -1,0 +1,1086 @@
+# Escenas: la vista de la escena (docs/ESCENAS_UX.md, 2.6). Enseña la escena colocada, no la corre: el marco de la
+# pantalla del juego, los nodos en el orden en que los pinta Fragua (por z_index y, dentro, por orden del árbol), el
+# elegido con su marco y sus asas, las formas de choque y la rejilla.
+#
+# Tres calidades: Cajas (un marco con el nombre: va con 4 colores y en un 68020), Aproximada (las imágenes con los
+# lápices que da la pantalla) y Fiel (con sus colores de verdad, en una pantalla de 15 bits o más).
+#
+# Un píxel del juego mide vs_pw x vs_ph en la pantalla con zoom 1: 2 x 1 en 640 x 256 (el píxel alto del PAL), 1 x 1
+# en las demás.
+
+const VS_CAJAS = 0
+const VS_APROX = 1
+const VS_FIEL = 2
+const VS_ANCHO_JUEGO = 320
+const VS_ALTO_JUEGO = 256
+const VS_NO = -99999            # en vs_x1...: el nodo no se ve
+
+var vs_pw: Int = 1
+var vs_ph: Int = 1
+# la zona de la vista en la ventana
+var vs_x: Int = 0
+var vs_y: Int = 0
+var vs_w: Int = 0
+var vs_h: Int = 0
+var vs_ms: Int = 0              # lo que tardó el último dibujo entero (ms)
+var vs_pen_trama: Int = 0       # el color de los tramados (con 4 colores, el tenue: el del borde sería negro)
+# el rectángulo en la pantalla de cada nodo (por su número en e.lista); -1 si no se ve
+var vs_x1: [Int] = []
+var vs_y1: [Int] = []
+var vs_x2: [Int] = []
+var vs_y2: [Int] = []
+var vs_orden: [Int] = []        # los nodos en el orden de pintado
+var vs_puntero_x: Int = -99999  # el puntero en píxeles del juego (para la barra de estado)
+var vs_puntero_y: Int = -99999
+
+# Las imágenes: una vez por fichero, aunque cien nodos la usen
+struct Imagen
+    ruta: String
+    s: Sprite             # nil: no se pudo leer
+    tramos: [[Int]]       # por fotograma: x, y, largo y color de cada tramo de un color (sin el transparente)
+    pens: [Int]           # el lápiz de la pantalla de cada color
+    error: String
+end
+
+var vs_imagenes: [Imagen] = []
+var _vs_pens_pedidos: [Int] = []
+
+func vs_imagen(ruta: String) -> Imagen
+    for im in vs_imagenes
+        if im.ruta == ruta
+            return im
+        end
+    end
+    s = sp_leer(ruta)
+    var t: [[Int]] = []
+    var p: [Int] = []
+    im = Imagen(ruta, s, t, p, "")
+    if s == nil
+        im.error = sp_error
+    end
+    vs_imagenes.push(im)
+    return im
+end
+
+# Olvida las imágenes (cuando cambian en el disco: se leen otra vez al pintar)
+func vs_olvidar_imagenes()
+    vs_imagenes.clear()
+    for p in _vs_pens_pedidos
+        color_pen_free(p)
+    end
+    _vs_pens_pedidos.clear()
+end
+
+func vs_olvidar_imagen(ruta: String)
+    i = 0
+    while i < vs_imagenes.length
+        if str_lower(vs_imagenes[i].ruta) == str_lower(ruta)
+            vs_imagenes.remove(i)
+            return
+        end
+        i = i + 1
+    end
+end
+
+func _vs_tramos(im: Imagen, f: Int) -> [Int]
+    while im.tramos.length < im.s.fotos.length
+        var vacio: [Int] = []
+        im.tramos.push(vacio)
+    end
+    t = im.tramos[f]
+    if t.length > 0
+        return t
+    end
+    px = im.s.fotos[f]
+    ancho = im.s.ancho
+    y = 0
+    while y < im.s.alto
+        x = 0
+        while x < ancho
+            c = px[y * ancho + x]
+            if c != 0
+                x0 = x
+                while x < ancho and px[y * ancho + x] == c
+                    x = x + 1
+                end
+                t.push(x0)
+                t.push(y)
+                t.push(x - x0)
+                t.push(c)
+            else
+                x = x + 1
+            end
+        end
+        y = y + 1
+    end
+    if t.length == 0
+        # (una imagen vacía: un tramo de largo 0 para no volver a buscar)
+        t.push(0)
+        t.push(0)
+        t.push(0)
+        t.push(0)
+    end
+    return t
+end
+
+func _vs_pens(im: Imagen) -> [Int]
+    if im.pens.length == 0
+        n = sp_colores(im.s)
+        i = 0
+        while i < n
+            c = im.s.paleta[i]
+            p = color_pen((c >> 16) & 255, (c >> 8) & 255, c & 255)
+            _vs_pens_pedidos.push(p)
+            im.pens.push(p)
+            i = i + 1
+        end
+    end
+    return im.pens
+end
+
+# --- Recortar a la vista ---
+
+func vs_rect(x1: Int, y1: Int, x2: Int, y2: Int)
+    a = x1
+    b = y1
+    c = x2
+    d = y2
+    if a < vs_x
+        a = vs_x
+    end
+    if b < vs_y
+        b = vs_y
+    end
+    if c > vs_x + vs_w - 1
+        c = vs_x + vs_w - 1
+    end
+    if d > vs_y + vs_h - 1
+        d = vs_y + vs_h - 1
+    end
+    if a <= c and b <= d
+        gfx_rect(a, b, c, d)
+    end
+end
+
+func vs_hlinea(x1: Int, x2: Int, y: Int)
+    vs_rect(x1, y, x2, y)
+end
+
+func vs_vlinea(x: Int, y1: Int, y2: Int)
+    vs_rect(x, y1, x, y2)
+end
+
+func vs_marco(x1: Int, y1: Int, x2: Int, y2: Int)
+    vs_hlinea(x1, x2, y1)
+    vs_hlinea(x1, x2, y2)
+    vs_vlinea(x1, y1, y2)
+    vs_vlinea(x2, y1, y2)
+end
+
+# Un marco a trazos (las formas de choque, la cámara)
+func vs_marco_trazos(x1: Int, y1: Int, x2: Int, y2: Int)
+    x = x1
+    while x <= x2
+        vs_hlinea(x, x + 2, y1)
+        vs_hlinea(x, x + 2, y2)
+        x = x + 6
+    end
+    y = y1
+    while y <= y2
+        vs_vlinea(x1, y, y + 1)
+        vs_vlinea(x2, y, y + 1)
+        y = y + 4
+    end
+end
+
+func vs_texto(x: Int, y: Int, t: String)
+    if x >= vs_x and y >= vs_y and y + font_height() <= vs_y + vs_h
+        r = t
+        while r != "" and x + font_text_width(r) > vs_x + vs_w
+            r = r[0:r.length - 1]
+        end
+        if r != ""
+            gfx_text_at(x, y + font_baseline(), r)
+        end
+    end
+end
+
+# --- Del juego a la pantalla ---
+
+func vs_px(e: Escena, gx: Int) -> Int
+    return vs_x + (gx - e.vx) * e.zoom * vs_pw
+end
+
+func vs_py(e: Escena, gy: Int) -> Int
+    return vs_y + (gy - e.vy) * e.zoom * vs_ph
+end
+
+# De la pantalla al juego (redondeando hacia abajo)
+func vs_jx(e: Escena, sx: Int) -> Int
+    d = sx - vs_x
+    k = e.zoom * vs_pw
+    if d < 0
+        return e.vx - (k - 1 - d) / k
+    end
+    return e.vx + d / k
+end
+
+func vs_jy(e: Escena, sy: Int) -> Int
+    d = sy - vs_y
+    k = e.zoom * vs_ph
+    if d < 0
+        return e.vy - (k - 1 - d) / k
+    end
+    return e.vy + d / k
+end
+
+# El píxel de la pantalla: 2 x 1 si es de 640 de ancho con menos de 400 de alto (PAL o NTSC sin entrelazar)
+func vs_preparar_pixel()
+    if screen_width() >= 2 * screen_height() or (screen_width() >= 600 and screen_height() < 400)
+        vs_pw = 2
+        vs_ph = 1
+    else
+        vs_pw = 1
+        vs_ph = 1
+    end
+end
+
+# La calidad que toca a la pantalla: Cajas con menos de 16 colores, Fiel con 15 bits o más, si no Aproximada
+func vs_calidad_pantalla() -> Int
+    p = rtg_get_depth()
+    if p >= 15
+        return VS_FIEL
+    end
+    if p >= 4
+        return VS_APROX
+    end
+    return VS_CAJAS
+end
+
+func vs_calidad(e: Escena) -> Int
+    if e.calidad >= 0
+        return e.calidad
+    end
+    return vs_calidad_pantalla()
+end
+
+# El zoom que enseña el marco de la pantalla del juego entero (al abrir una escena)
+func vs_zoom_encajar(ancho: Int, alto: Int) -> Int
+    z = 4
+    while z > 1 and (VS_ANCHO_JUEGO * z * vs_pw > ancho or VS_ALTO_JUEGO * z * vs_ph > alto)
+        z = z / 2
+    end
+    return z
+end
+
+# --- El tamaño de cada nodo en el juego ---
+
+# x, y, ancho y alto del dibujo de un nodo en el mundo (en vs_r); false si no tiene dibujo propio
+var vs_r: [Int] = [0, 0, 0, 0]
+
+func _vs_tamano_imagen(e: Escena, n: Nodo) -> Bool
+    ruta = json_str(es_prop(n, "image"))
+    if ruta == ""
+        return false
+    end
+    im = vs_imagen(es_absoluta(e, ruta))
+    if im.s == nil
+        return false
+    end
+    vs_r[2] = im.s.ancho
+    vs_r[3] = im.s.alto
+    return true
+end
+
+func vs_caja(e: Escena, i: Int) -> Bool
+    n = e.lista[i]
+    gx = es_gx(e, i)
+    gy = es_gy(e, i)
+    vs_r[0] = gx
+    vs_r[1] = gy
+    vs_r[2] = 16
+    vs_r[3] = 16
+    t = n.tipo
+    if t == "Sprite2D" or t == "AnimatedSprite2D" or t == "HardwareSprite2D"
+        _vs_tamano_imagen(e, n)
+        off = es_prop(n, "offset")
+        if json_length(off) >= 2
+            vs_r[0] = gx + json_num(json_at(off, 0))
+            vs_r[1] = gy + json_num(json_at(off, 1))
+        end
+        return true
+    end
+    if t == "CollisionShape2D"
+        c = es_prop(n, "circle")
+        if json_length(c) >= 3
+            r = json_num(json_at(c, 2))
+            vs_r[0] = gx + json_num(json_at(c, 0)) - r
+            vs_r[1] = gy + json_num(json_at(c, 1)) - r
+            vs_r[2] = 2 * r
+            vs_r[3] = 2 * r
+            return true
+        end
+        rc = es_prop(n, "rect")
+        if json_length(rc) >= 4
+            vs_r[0] = gx + json_num(json_at(rc, 0))
+            vs_r[1] = gy + json_num(json_at(rc, 1))
+            vs_r[2] = json_num(json_at(rc, 2))
+            vs_r[3] = json_num(json_at(rc, 3))
+        end
+        return true
+    end
+    if t == "TileMap"
+        m = vs_mapa(es_absoluta(e, json_str(es_prop(n, "file"))))
+        if m != nil
+            vs_r[2] = m.ancho * m.tile
+            vs_r[3] = m.alto * m.tile
+        else
+            vs_r[2] = VS_ANCHO_JUEGO
+            vs_r[3] = 64
+        end
+        return true
+    end
+    if t == "Label"
+        texto = json_str(es_prop(n, "prefix")) + json_str(es_prop(n, "text"))
+        if json_str(es_prop(n, "bind")) != ""
+            texto = texto + "0"
+        end
+        if texto == ""
+            texto = n.nombre
+        end
+        vs_r[2] = 8 * texto.length
+        vs_r[3] = 8
+        return true
+    end
+    if t == "Instance"
+        sub = vs_subescena(es_absoluta(e, json_get_str(n.resto, "scene")))
+        if sub != nil and _vs_caja_sub(sub)
+            vs_r[0] = vs_r[0] + gx
+            vs_r[1] = vs_r[1] + gy
+        end
+        return true
+    end
+    if t == "Body2D" or t == "StaticBody2D" or t == "Area2D"
+        # lo que ocupan sus hijos con dibujo o forma; si no tiene, una caja de 16
+        x1 = 99999
+        y1 = 99999
+        x2 = -99999
+        y2 = -99999
+        k = i + 1
+        while k < e.lista.length and e.prof[k] > e.prof[i]
+            if e.padre[k] == i and e.lista[k].tipo != "Instance" and e.lista[k].tipo != "Body2D" and e.lista[k].tipo != "Area2D" and vs_caja(e, k)
+                if vs_r[0] < x1
+                    x1 = vs_r[0]
+                end
+                if vs_r[1] < y1
+                    y1 = vs_r[1]
+                end
+                if vs_r[0] + vs_r[2] > x2
+                    x2 = vs_r[0] + vs_r[2]
+                end
+                if vs_r[1] + vs_r[3] > y2
+                    y2 = vs_r[1] + vs_r[3]
+                end
+            end
+            k = k + 1
+        end
+        if x2 > x1
+            vs_r[0] = x1
+            vs_r[1] = y1
+            vs_r[2] = x2 - x1
+            vs_r[3] = y2 - y1
+        else
+            vs_r[0] = gx
+            vs_r[1] = gy
+            vs_r[2] = 16
+            vs_r[3] = 16
+        end
+        return true
+    end
+    if t == "Particles2D"
+        vs_r[0] = gx - 4
+        vs_r[1] = gy - 4
+        vs_r[2] = 8
+        vs_r[3] = 8
+        return true
+    end
+    # Node, Node2D, Camera2D, Timer, AudioPlayer: un punto con un icono de 8 x 8
+    vs_r[0] = gx - 4
+    vs_r[1] = gy - 4
+    vs_r[2] = 8
+    vs_r[3] = 8
+    return false
+end
+
+# --- Las escenas de dentro (Instance): se leen una vez y se pintan sus imágenes ---
+
+var vs_subescenas: [Escena] = []
+var vs_subrutas: [String] = []
+
+func vs_subescena(ruta: String) -> Escena
+    i = 0
+    while i < vs_subrutas.length
+        if str_lower(vs_subrutas[i]) == str_lower(ruta)
+            return vs_subescenas[i]
+        end
+        i = i + 1
+    end
+    if vs_subrutas.length > 32
+        return nil
+    end
+    s = es_leer(ruta)
+    vs_subrutas.push(ruta)
+    if s == nil
+        # (una escena vacía hace de "no se pudo": no se vuelve a leer en cada dibujo)
+        s = es_nueva("?")
+        s.ruta = ""
+    end
+    vs_subescenas.push(s)
+    if s.ruta == ""
+        return nil
+    end
+    return s
+end
+
+func vs_olvidar_subescenas()
+    vs_subescenas.clear()
+    vs_subrutas.clear()
+end
+
+# La caja de lo que dibuja una escena de dentro, desde su origen (en vs_r, relativa); false si no dibuja nada
+func _vs_caja_sub(sub: Escena) -> Bool
+    x1 = 99999
+    y1 = 99999
+    x2 = -99999
+    y2 = -99999
+    rx = es_x(sub.raiz)
+    ry = es_y(sub.raiz)
+    i = 1
+    while i < sub.lista.length
+        t = sub.lista[i].tipo
+        if t == "Sprite2D" or t == "AnimatedSprite2D" or t == "HardwareSprite2D" or t == "CollisionShape2D" or t == "Label"
+            vs_caja(sub, i)
+            if vs_r[0] - rx < x1
+                x1 = vs_r[0] - rx
+            end
+            if vs_r[1] - ry < y1
+                y1 = vs_r[1] - ry
+            end
+            if vs_r[0] + vs_r[2] - rx > x2
+                x2 = vs_r[0] + vs_r[2] - rx
+            end
+            if vs_r[1] + vs_r[3] - ry > y2
+                y2 = vs_r[1] + vs_r[3] - ry
+            end
+        end
+        i = i + 1
+    end
+    if x2 <= x1
+        return false
+    end
+    vs_r[0] = x1
+    vs_r[1] = y1
+    vs_r[2] = x2 - x1
+    vs_r[3] = y2 - y1
+    return true
+end
+
+# --- Los mapas (TileMap): solo su tamaño y sus celdas; se pintan en el editor de Mapas ---
+
+struct MapaVista
+    ruta: String
+    id: Int               # el del tilemap de Dash (VS_MAPA_ID...); -1 si no se pudo
+    ancho: Int
+    alto: Int
+    tile: Int
+    tileset: Imagen
+    capas: Int
+end
+
+const VS_MAPA_ID = 8      # los tilemap de Dash de la vista: del 8 en adelante (Mapas usa del 0 al 3)
+var vs_mapas: [MapaVista] = []
+
+func vs_mapa(ruta: String) -> MapaVista
+    if ruta == ""
+        return nil
+    end
+    for m in vs_mapas
+        if str_lower(m.ruta) == str_lower(ruta)
+            if m.id < 0
+                return nil
+            end
+            return m
+        end
+    end
+    id = VS_MAPA_ID + vs_mapas.length
+    m = MapaVista(ruta, -1, 0, 0, 16, nil, 0)
+    vs_mapas.push(m)
+    if id < VS_MAPA_ID + 8 and tilemap_load(id, ruta)
+        m.id = id
+        m.ancho = tilemap_width(id)
+        m.alto = tilemap_height(id)
+        m.tile = tilemap_tile_size(id)
+        m.capas = tilemap_layers(id)
+        ts = tilemap_tileset(id)
+        if ts != ""
+            if not str_contains(ts, ":")
+                ts = es_cajon(ruta) + ts
+            end
+            im = vs_imagen(ts)
+            if im.s != nil
+                m.tileset = im
+            end
+        end
+        return m
+    end
+    return nil
+end
+
+func vs_olvidar_mapas()
+    for m in vs_mapas
+        if m.id >= 0
+            tilemap_free(m.id)
+        end
+    end
+    vs_mapas.clear()
+end
+
+# --- Pintar ---
+
+# Un fotograma de una imagen en la pantalla (sx, sy), cada píxel de pw x ph, recortado a la vista
+func _vs_pintar_imagen(im: Imagen, f: Int, sx: Int, sy: Int, pw: Int, ph: Int, fiel: Bool)
+    if f < 0 or f >= im.s.fotos.length
+        return
+    end
+    t = _vs_tramos(im, f)
+    pens = _vs_pens(im)
+    i = 0
+    n = t.length
+    color = -1
+    while i < n
+        c = t[i + 3]
+        if t[i + 2] > 0
+            x1 = sx + t[i] * pw
+            y1 = sy + t[i + 1] * ph
+            x2 = x1 + t[i + 2] * pw - 1
+            y2 = y1 + ph - 1
+            if fiel
+                a = x1
+                b = y1
+                cc = x2
+                d = y2
+                if a < vs_x
+                    a = vs_x
+                end
+                if b < vs_y
+                    b = vs_y
+                end
+                if cc > vs_x + vs_w - 1
+                    cc = vs_x + vs_w - 1
+                end
+                if d > vs_y + vs_h - 1
+                    d = vs_y + vs_h - 1
+                end
+                if a <= cc and b <= d
+                    gfx_blend_rect(a, b, cc, d, im.s.paleta[c], 255)
+                end
+            else
+                if c != color
+                    gfx_pen(pens[c])
+                    color = c
+                end
+                vs_rect(x1, y1, x2, y2)
+            end
+        end
+        i = i + 4
+    end
+end
+
+# Un tramado (rayas de puntos, en filas alternas), recortado a la vista: pocas llamadas, para que pintar sea rápido
+func _vs_trama(x1: Int, y1: Int, x2: Int, y2: Int)
+    a = x1
+    c = x2
+    if a < vs_x
+        a = vs_x
+    end
+    if c > vs_x + vs_w - 1
+        c = vs_x + vs_w - 1
+    end
+    if a > c
+        return
+    end
+    y = y1
+    if y < vs_y
+        y = vs_y + ((y1 - vs_y) % 2 + 2) % 2
+    end
+    fin = y2
+    if fin > vs_y + vs_h - 1
+        fin = vs_y + vs_h - 1
+    end
+    while y <= fin
+        if y % 4 < 2
+            gfx_pattern(0x8888)
+        else
+            gfx_pattern(0x2222)
+        end
+        gfx_line(a, y, c, y)
+        y = y + 2
+    end
+    gfx_pattern(0xFFFF)
+end
+
+# Las celdas del mapa que caen en la vista
+func _vs_pintar_mapa(e: Escena, i: Int, m: MapaVista, calidad: Int)
+    gx = es_gx(e, i)
+    gy = es_gy(e, i)
+    lado = m.tile
+    k = e.zoom
+    c0 = (vs_jx(e, vs_x) - gx) / lado - 1
+    f0 = (vs_jy(e, vs_y) - gy) / lado - 1
+    c1 = (vs_jx(e, vs_x + vs_w) - gx) / lado + 1
+    f1 = (vs_jy(e, vs_y + vs_h) - gy) / lado + 1
+    if c0 < 0
+        c0 = 0
+    end
+    if f0 < 0
+        f0 = 0
+    end
+    if c1 >= m.ancho
+        c1 = m.ancho - 1
+    end
+    if f1 >= m.alto
+        f1 = m.alto - 1
+    end
+    alto_celda = lado * k * vs_ph
+    ancho_celda = lado * k * vs_pw
+    f = f0
+    while f <= f1
+        sy = vs_py(e, gy + f * lado)
+        # en Cajas, los tramos de celdas llenas de la fila, de una vez
+        inicio = -1
+        c = c0
+        while c <= c1 + 1
+            lleno = false
+            if c <= c1
+                capa = 0
+                while capa < m.capas and not lleno
+                    if tilemap_layer_visible(m.id, capa) and tilemap_layer_type(m.id, capa) == 0 and tilemap_get(m.id, capa, c, f) != 0
+                        lleno = true
+                    end
+                    capa = capa + 1
+                end
+            end
+            if calidad != VS_CAJAS and m.tileset != nil and lleno
+                capa = 0
+                while capa < m.capas
+                    v = tilemap_get(m.id, capa, c, f)
+                    tile = (v & 16383) - 1
+                    if v != 0 and tilemap_layer_visible(m.id, capa) and tilemap_layer_type(m.id, capa) == 0 and tile >= 0 and tile < m.tileset.s.fotos.length
+                        _vs_pintar_imagen(m.tileset, tile, vs_px(e, gx + c * lado), sy, k * vs_pw, k * vs_ph, calidad == VS_FIEL)
+                    end
+                    capa = capa + 1
+                end
+            elif lleno and inicio < 0
+                inicio = c
+            elif not lleno and inicio >= 0
+                gfx_pen(vs_pen_trama)
+                xa = vs_px(e, gx + inicio * lado)
+                _vs_trama(xa, sy, vs_px(e, gx + c * lado) - 1, sy + alto_celda - 1)
+                gfx_pen(tema.tenue)
+                vs_hlinea(xa, vs_px(e, gx + c * lado) - 1, sy)
+                inicio = -1
+            end
+            c = c + 1
+        end
+        f = f + 1
+    end
+end
+
+# Un icono de 8 x 8 (de una lista de 8 textos de 8; "#" el píxel), en la pantalla
+func vs_icono(x: Int, y: Int, dibujo: [String])
+    fy = 0
+    for fila in dibujo
+        fx = 0
+        while fx < fila.length
+            if fila[fx:fx + 1] == "#"
+                gfx_pixel(x + fx, y + fy)
+            end
+            fx = fx + 1
+        end
+        fy = fy + 1
+    end
+end
+
+# El orden de pintado: por z_index y, dentro, por orden del árbol (como Fragua)
+func _vs_ordenar(e: Escena)
+    vs_orden.clear()
+    var zs: [Int] = []
+    i = 0
+    while i < e.lista.length
+        z = es_z(e.lista[i])
+        # (el z se hereda: un hijo sin z_index va con su padre)
+        p = e.padre[i]
+        if not json_has(e.lista[i].props, "z_index") and p >= 0
+            z = zs[p]
+        end
+        zs.push(z)
+        i = i + 1
+    end
+    # una ordenación por inserción estable (las escenas tienen pocos nodos)
+    i = 0
+    while i < e.lista.length
+        k = vs_orden.length
+        while k > 0 and zs[vs_orden[k - 1]] > zs[i]
+            k = k - 1
+        end
+        vs_orden.insert(k, i)
+        i = i + 1
+    end
+    _vs_zs = zs
+end
+
+var _vs_zs: [Int] = []
+
+func vs_z_de(i: Int) -> Int
+    if i < 0 or i >= _vs_zs.length
+        return 0
+    end
+    return _vs_zs[i]
+end
+
+# Si un nodo se ve (él y sus padres visibles; y en la capa del filtro)
+func _vs_se_ve(e: Escena, i: Int) -> Bool
+    k = i
+    while k >= 0
+        if not es_visible(e.lista[k])
+            return false
+        end
+        k = e.padre[k]
+    end
+    return true
+end
+
+func vs_en_capa(e: Escena, i: Int) -> Bool
+    return e.capa == -9999 or vs_z_de(i) == e.capa
+end
+
+func vs_dibujar(e: Escena, x: Int, y: Int, ancho: Int, alto: Int, ver_formas: Bool)
+    t0 = time_ms()
+    vs_x = x
+    vs_y = y
+    vs_w = ancho
+    vs_h = alto
+    if e.zoom <= 0
+        e.zoom = vs_zoom_encajar(ancho, alto)
+        # (el marco de la pantalla, centrado)
+        e.vx = -(ancho / (e.zoom * vs_pw) - VS_ANCHO_JUEGO) / 2
+        e.vy = -(alto / (e.zoom * vs_ph) - VS_ALTO_JUEGO) / 2
+        # (si no cabe entera: su esquina, con un margen para que se vea el marco)
+        if e.vx > -4
+            e.vx = -4
+        end
+        if e.vy > -4
+            e.vy = -4
+        end
+    end
+    calidad = vs_calidad(e)
+    k = e.zoom
+    vs_pen_trama = tema.borde
+    if tema.borde == tema.fondo or tema.borde == tema.fondo_salida
+        vs_pen_trama = tema.tenue
+    end
+    # fuera de la pantalla del juego, tramado; dentro, el fondo
+    gfx_pen(tema.fondo_salida)
+    gfx_rect(x, y, x + ancho - 1, y + alto - 1)
+    if tema.fondo_panel != tema.fondo
+        gfx_pen(tema.fondo_panel)
+        _vs_trama(x, y, x + ancho - 1, y + alto - 1)
+    end
+    sx0 = vs_px(e, 0)
+    sy0 = vs_py(e, 0)
+    sx1 = vs_px(e, VS_ANCHO_JUEGO) - 1
+    sy1 = vs_py(e, VS_ALTO_JUEGO) - 1
+    gfx_pen(tema.fondo)
+    vs_rect(sx0, sy0, sx1, sy1)
+    # la rejilla, con puntos en los cruces (con poco zoom, solo si las celdas no quedan muy juntas)
+    if e.ver_rejilla and e.rejilla * k * vs_pw >= 6
+        gfx_pen(vs_pen_trama)
+        paso = e.rejilla
+        gx = (vs_jx(e, x) / paso) * paso
+        while vs_px(e, gx) <= x + ancho
+            gy = (vs_jy(e, y) / paso) * paso
+            while vs_py(e, gy) <= y + alto
+                px = vs_px(e, gx)
+                py = vs_py(e, gy)
+                vs_rect(px, py, px + vs_pw - 1, py)
+                gy = gy + paso
+            end
+            gx = gx + paso
+        end
+    end
+    # el marco de la pantalla del juego
+    gfx_pen(tema.tenue)
+    vs_marco(sx0 - 1, sy0 - 1, sx1 + 1, sy1 + 1)
+    _vs_ordenar(e)
+    vs_x1.clear()
+    vs_y1.clear()
+    vs_x2.clear()
+    vs_y2.clear()
+    i = 0
+    while i < e.lista.length
+        vs_x1.push(VS_NO)
+        vs_y1.push(VS_NO)
+        vs_x2.push(VS_NO)
+        vs_y2.push(VS_NO)
+        i = i + 1
+    end
+    for i in vs_orden
+        n = e.lista[i]
+        dibujo = vs_caja(e, i)
+        bx1 = vs_px(e, vs_r[0])
+        by1 = vs_py(e, vs_r[1])
+        bx2 = vs_px(e, vs_r[0] + vs_r[2]) - 1
+        by2 = vs_py(e, vs_r[1] + vs_r[3]) - 1
+        if bx2 < bx1
+            bx2 = bx1
+        end
+        if by2 < by1
+            by2 = by1
+        end
+        if not _vs_se_ve(e, i) or es_oculto(e, i)
+            continue
+        end
+        vs_x1[i] = bx1
+        vs_y1[i] = by1
+        vs_x2[i] = bx2
+        vs_y2[i] = by2
+        if bx2 < x or by2 < y or bx1 >= x + ancho or by1 >= y + alto
+            continue
+        end
+        tenue = not vs_en_capa(e, i)
+        _vs_pintar_nodo(e, i, n, bx1, by1, bx2, by2, calidad, tenue, ver_formas)
+    end
+    # el elegido, encima de todo: su marco con ocho asas y un punto en su origen
+    s = es_por_id(e, e.elegido)
+    if s >= 0 and vs_x2[s] != VS_NO
+        gfx_pen(tema.cursor)
+        a = vs_x1[s] - 1
+        b = vs_y1[s] - 1
+        c = vs_x2[s] + 1
+        d = vs_y2[s] + 1
+        vs_marco(a, b, c, d)
+        for ax in [a, (a + c) / 2, c]
+            for ay in [b, (b + d) / 2, d]
+                if ax != (a + c) / 2 or ay != (b + d) / 2
+                    vs_rect(ax - 1, ay - 1, ax + 1, ay + 1)
+                end
+            end
+        end
+        ox = vs_px(e, es_gx(e, s))
+        oy = vs_py(e, es_gy(e, s))
+        gfx_pen(tema.error)
+        vs_hlinea(ox - 3, ox + 3, oy)
+        vs_vlinea(ox, oy - 2, oy + 2)
+    end
+    vs_ms = time_ms() - t0
+end
+
+func _vs_pintar_nodo(e: Escena, i: Int, n: Nodo, bx1: Int, by1: Int, bx2: Int, by2: Int, calidad: Int, tenue: Bool, ver_formas: Bool)
+    t = n.tipo
+    k = e.zoom
+    if t == "TileMap"
+        m = vs_mapa(es_absoluta(e, json_str(es_prop(n, "file"))))
+        if m != nil and not tenue
+            _vs_pintar_mapa(e, i, m, calidad)
+        else
+            gfx_pen(vs_pen_trama)
+            _vs_trama(bx1, by1, bx2, by2)
+        end
+        gfx_pen(tema.tenue)
+        vs_marco(bx1, by1, bx2, by2)
+        vs_texto(bx1 + 2, by1 + 2, n.nombre)
+        return
+    end
+    if t == "CollisionShape2D"
+        if ver_formas or es_por_id(e, e.elegido) == i or es_por_id(e, e.elegido) == e.padre[i]
+            gfx_pen(tema.bien)
+            vs_marco_trazos(bx1, by1, bx2, by2)
+        end
+        return
+    end
+    if t == "Sprite2D" or t == "AnimatedSprite2D" or t == "HardwareSprite2D"
+        ruta = json_str(es_prop(n, "image"))
+        var im: Imagen = nil
+        if ruta != ""
+            im = vs_imagen(es_absoluta(e, ruta))
+        end
+        if im != nil and im.s != nil and calidad != VS_CAJAS and not tenue
+            f = es_prop_int(n, "frame", 0)
+            if t == "AnimatedSprite2D"
+                f = _vs_primer_fotograma(n)
+            end
+            _vs_pintar_imagen(im, f, bx1, by1, k * vs_pw, k * vs_ph, calidad == VS_FIEL)
+            return
+        end
+        if im != nil and im.s == nil
+            # falta la imagen: una caja con una cruz y su nombre
+            gfx_pen(tema.error)
+            vs_marco(bx1, by1, bx2, by2)
+            _vs_linea(bx1, by1, bx2, by2)
+            _vs_linea(bx1, by2, bx2, by1)
+            vs_texto(bx1 + 2, by1 + 2, n.nombre)
+            return
+        end
+    end
+    if t == "Instance"
+        sub = vs_subescena(es_absoluta(e, json_get_str(n.resto, "scene")))
+        if sub != nil and calidad != VS_CAJAS and not tenue
+            gx = es_gx(e, i) - es_x(sub.raiz)
+            gy = es_gy(e, i) - es_y(sub.raiz)
+            k2 = 1
+            while k2 < sub.lista.length
+                m = sub.lista[k2]
+                tm = m.tipo
+                if (tm == "Sprite2D" or tm == "AnimatedSprite2D" or tm == "HardwareSprite2D") and json_str(es_prop(m, "image")) != ""
+                    im2 = vs_imagen(es_absoluta(sub, json_str(es_prop(m, "image"))))
+                    if im2.s != nil
+                        vs_caja(sub, k2)
+                        f = es_prop_int(m, "frame", 0)
+                        if tm == "AnimatedSprite2D"
+                            f = _vs_primer_fotograma(m)
+                        end
+                        _vs_pintar_imagen(im2, f, vs_px(e, gx + vs_r[0]), vs_py(e, gy + vs_r[1]), k * vs_pw, k * vs_ph, calidad == VS_FIEL)
+                    end
+                end
+                k2 = k2 + 1
+            end
+            return
+        end
+        gfx_pen(tema.cursor)
+        if sub == nil
+            gfx_pen(tema.error)
+        end
+        vs_marco(bx1, by1, bx2, by2)
+        if by2 - by1 > font_height() + 2
+            vs_texto(bx1 + 2, by1 + 2, n.nombre)
+        end
+        return
+    end
+    if t == "Label" and not tenue
+        gfx_pen(tema.texto)
+        texto = json_str(es_prop(n, "prefix")) + json_str(es_prop(n, "text"))
+        if json_str(es_prop(n, "bind")) != ""
+            texto = texto + "0"
+        end
+        vs_texto(bx1, by1, texto)
+        return
+    end
+    if t == "Node" or t == "Node2D" or t == "Camera2D" or t == "Timer" or t == "AudioPlayer"
+        # sin dibujo: su icono en su sitio, solo si está elegido o es la cámara
+        if t == "Camera2D" or es_por_id(e, e.elegido) == i
+            gfx_pen(tema.tenue)
+            vs_icono_tipo(bx1, by1, t)
+        end
+        return
+    end
+    # en Cajas (y lo que no tiene imagen): un marco con su nombre
+    if tenue
+        gfx_pen(tema.borde)
+    elif t == "Area2D"
+        gfx_pen(tema.acento)
+    else
+        gfx_pen(tema.tenue)
+    end
+    if t == "Area2D"
+        vs_marco_trazos(bx1, by1, bx2, by2)
+    else
+        vs_marco(bx1, by1, bx2, by2)
+    end
+    if by2 - by1 > font_height() + 2
+        vs_texto(bx1 + 2, by1 + 2, n.nombre)
+    end
+end
+
+func _vs_primer_fotograma(n: Nodo) -> Int
+    an = es_prop(n, "animations")
+    auto = json_str(es_prop(n, "autoplay"))
+    a = json_get(an, auto)
+    if a == nil
+        a = json_value_at(an, 0)
+    end
+    return json_num(json_at(json_get(a, "frames"), 0))
+end
+
+func _vs_linea(x1: Int, y1: Int, x2: Int, y2: Int)
+    if x1 >= vs_x and x2 < vs_x + vs_w and x2 >= vs_x and x1 < vs_x + vs_w and y1 >= vs_y and y2 >= vs_y and y1 < vs_y + vs_h and y2 < vs_y + vs_h
+        gfx_line(x1, y1, x2, y2)
+    end
+end
+
+# El nodo de arriba bajo el punto de la pantalla (el último que se pinta); -1 si ninguno. Los de otra capa (con el
+# filtro), los bloqueados y los ocultos no se eligen
+func vs_nodo_en(e: Escena, sx: Int, sy: Int) -> Int
+    k = vs_orden.length - 1
+    while k >= 0
+        i = vs_orden[k]
+        if i < vs_x1.length and vs_x2[i] != VS_NO and sx >= vs_x1[i] and sx <= vs_x2[i] and sy >= vs_y1[i] and sy <= vs_y2[i] and vs_en_capa(e, i) and not es_bloqueado(e, i)
+            t = e.lista[i].tipo
+            # una forma o un mapa solo si no hay otro encima
+            if t != "TileMap" or k == 0
+                return i
+            end
+            m = _vs_otro_en(e, sx, sy, k - 1)
+            if m >= 0
+                return m
+            end
+            return i
+        end
+        k = k - 1
+    end
+    return -1
+end
+
+func _vs_otro_en(e: Escena, sx: Int, sy: Int, desde: Int) -> Int
+    k = desde
+    while k >= 0
+        i = vs_orden[k]
+        if vs_x2[i] != VS_NO and sx >= vs_x1[i] and sx <= vs_x2[i] and sy >= vs_y1[i] and sy <= vs_y2[i] and vs_en_capa(e, i) and e.lista[i].tipo != "TileMap" and not es_bloqueado(e, i)
+            return i
+        end
+        k = k - 1
+    end
+    return -1
+end
+
+# Los iconos de 8 x 8 de cada tipo (en el árbol y en la vista)
+func vs_icono_tipo(x: Int, y: Int, tipo: String)
+    if tipo == "Sprite2D" or tipo == "HardwareSprite2D"
+        vs_icono(x, y, ["..####..", ".#....#.", "#.#..#.#", "#......#", "#.#..#.#", "#..##..#", ".#....#.", "..####.."])
+    elif tipo == "AnimatedSprite2D"
+        vs_icono(x, y, ["..####..", ".#....#.", "#.#..#.#", "#......#", "#..##..#", ".#....#.", "..####..", "#.#.#.#."])
+    elif tipo == "Body2D"
+        vs_icono(x, y, ["########", "#......#", "#.####.#", "#.#..#.#", "#.#..#.#", "#.####.#", "#......#", "########"])
+    elif tipo == "StaticBody2D"
+        vs_icono(x, y, ["########", "########", "##....##", "##....##", "##....##", "##....##", "########", "########"])
+    elif tipo == "Area2D"
+        vs_icono(x, y, ["#.#.#.#.", "........", "#......#", "........", "#......#", "........", "#......#", ".#.#.#.#"])
+    elif tipo == "CollisionShape2D"
+        vs_icono(x, y, ["#.#.#.#.", ".......#", "#.......", ".......#", "#.......", ".......#", "#.......", ".#.#.#.#"])
+    elif tipo == "TileMap"
+        vs_icono(x, y, ["###.###.", "###.###.", "###.###.", "........", "###.###.", "###.###.", "###.###.", "........"])
+    elif tipo == "Camera2D"
+        vs_icono(x, y, ["........", "#####.#.", "#...####", "#...#..#", "#...####", "#####.#.", "........", "........"])
+    elif tipo == "Label"
+        vs_icono(x, y, ["########", "#..##..#", "...##...", "...##...", "...##...", "...##...", "...##...", "..####.."])
+    elif tipo == "Timer"
+        vs_icono(x, y, ["..####..", ".#....#.", "#...#..#", "#...#..#", "#...###.", "#......#", ".#....#.", "..####.."])
+    elif tipo == "AudioPlayer"
+        vs_icono(x, y, ["....#...", "...##.#.", "####.#.#", "####.#.#", "####.#.#", "...##.#.", "....#...", "........"])
+    elif tipo == "Particles2D"
+        vs_icono(x, y, ["#...#...", "..#...#.", "#...#...", "..#...#.", "#...#...", "..#...#.", "#...#...", "..#...#."])
+    elif tipo == "Instance"
+        vs_icono(x, y, ["####....", "#..#....", "#..####.", "####..#.", "...#..#.", "...####.", "........", "........"])
+    else
+        vs_icono(x, y, ["........", "...##...", "...##...", ".######.", ".######.", "...##...", "...##...", "........"])
+    end
+end
