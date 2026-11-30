@@ -3938,6 +3938,8 @@ Main
             forja_aviso_tipo(tr(1180, "Escenas: no se puede abrir MUI."), 1)
         else
             vs_preparar_pixel()
+            # con el catálogo inglés de Forja, los nombres cortos de la API en inglés
+            es_ingles = tr(1001, "Escenas") != "Escenas"
             if env_get("FORJA_ESCENAS_DISPOSICION") != ""
                 disposicion = Int(env_get("FORJA_ESCENAS_DISPOSICION"))
             end
