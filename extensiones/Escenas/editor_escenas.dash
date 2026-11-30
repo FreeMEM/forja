@@ -511,25 +511,32 @@ func puede_hijos(n: Nodo) -> Bool
     return n.tipo != "Instance"
 end
 
+# Los que no suelen llevar hijos (una imagen, un texto, una forma...): lo que se añade con uno de ellos elegido va a su
+# lado, en su padre. Se puede meter igual con Alt + derecha
+func es_hoja(n: Nodo) -> Bool
+    t = n.tipo
+    return t == "Instance" or t == "Sprite2D" or t == "AnimatedSprite2D" or t == "HardwareSprite2D" or t == "CollisionShape2D" or t == "Label" or t == "Timer" or t == "AudioPlayer" or t == "Particles2D" or t == "TileMap" or t == "Camera2D"
+end
+
+# Dónde va lo que se añade con el nodo s elegido (como hijo; o hermano, con Mayúsculas)
+func padre_para(e: Escena, s: Int, hermano: Bool) -> Int
+    p = s
+    if (hermano or es_hoja(e.lista[s])) and e.padre[s] >= 0
+        p = e.padre[s]
+    end
+    return p
+end
+
 # Añade un nodo de ese tipo como hijo del elegido (o hermano), con lo que necesita
 func anadir_nodo(e: Escena, tipo: String, hermano: Bool)
     s = es_por_id(e, e.elegido)
     if s < 0
         s = 0
     end
-    padre = s
-    if hermano and e.padre[s] >= 0
-        padre = e.padre[s]
-    end
-    if not puede_hijos(e.lista[padre])
-        padre = e.padre[padre]
-        if padre < 0
-            padre = 0
-        end
-    end
+    padre = padre_para(e, s, hermano)
     n = es_nodo(tipo, es_nombre_libre(e, padre, tipo, -1))
     es_apuntar(e, hueco(tr(530, "añadir %1"), tipo))
-    if hermano and padre != s
+    if padre != s
         # tras el elegido
         p = e.lista[padre]
         k = 0
@@ -1714,11 +1721,7 @@ func dibujar_lista(e: Escena)
     n = es_elegido(e)
     titulo = ""
     if ov_modo == "nodo"
-        donde = n.nombre
-        s = es_por_id(e, n.id)
-        if ov_hermano and e.padre[s] >= 0
-            donde = e.lista[e.padre[s]].nombre
-        end
+        donde = e.lista[padre_para(e, es_por_id(e, n.id), ov_hermano)].nombre
         titulo = hueco(tr(80, "Añadir nodo a \"%1\""), donde)
     elif ov_modo == "que"
         titulo = hueco(tr(85, "¿Qué quieres que haga %1?"), n.nombre)
@@ -2009,13 +2012,7 @@ func poner_recurso(e: Escena)
     if s < 0
         s = 0
     end
-    padre = s
-    if not puede_hijos(e.lista[padre]) or e.lista[padre].tipo == "Sprite2D" or e.lista[padre].tipo == "AnimatedSprite2D" or e.lista[padre].tipo == "CollisionShape2D"
-        padre = e.padre[padre]
-    end
-    if padre < 0
-        padre = 0
-    end
+    padre = padre_para(e, s, false)
     base = es_sin_extension(es_base(nombre))
     nb = str_upper(base[0:1]) + base[1:]
     if tipo == "Instance"

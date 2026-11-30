@@ -262,21 +262,55 @@ Main
             # F5: pasa las escenas a Dash, compila y juega; Esc en el juego, y vuelve
             tecla(T_F5, 0)
             n = 0
-            while n < 400 and not str_contains(mensaje(), "Jugando") and not str_contains(mensaje(), "No ")
-                time_delay(10)
+            # (compilar Fragua en el Amiga emulado tarda: hasta 10 minutos)
+            while n < 120 and not str_contains(sonda()[2], "Jugando") and not str_contains(sonda()[2], "No ")
+                time_delay(250)
                 n = n + 1
+                if n == 2
+                    captura("compilando")
+                end
             end
+            anotar("(F5: #{n * 5} s hasta jugar)")
             ver("F5: juega", str_contains(mensaje(), "Jugando"), mensaje())
             time_delay(150)
             screen_save_png("DH0:Prueba/capturas/escenas_juego.png")
             tecla(T_ESC, 0)
             n = 0
-            while n < 100 and not str_contains(mensaje(), "Jugaste")
-                time_delay(10)
+            while n < 60 and not str_contains(sonda()[2], "Jugaste")
+                time_delay(50)
                 n = n + 1
             end
             ver("al salir del juego: Jugaste", str_contains(mensaje(), "Jugaste") and str_starts(input_active_title(), "Escenas"), mensaje() + " / " + input_active_title())
         end
+    end
+    if n < 600
+        # un Body2D: nace con su forma de choque y pregunta qué hace; Vehicle (la moto)
+        activar_titulo("Escenas")
+        tecla(0x45, 0)
+        nodos = Int(estado(2))
+        input_text("a")
+        time_delay(10)
+        input_text("body")
+        tecla(T_RETURN, 0)
+        ver("añadir un Body2D: con su Shape, y la pregunta", hasta_estado(2, "#{nodos + 2}") and str_contains(quieto()[3], "|que|"), quieto()[0] + " / " + quieto()[3])
+        captura("que_hace")
+        tecla(0x4D, 0)
+        tecla(T_RETURN, 0)
+        ver("Vehicle: la página de comportamientos", hasta_estado(9, "1"), quieto()[0])
+        if estado(6) == "1"
+            tecla(T_TAB, 0)
+            hasta_estado(7, "1")
+        end
+        captura("comportamientos")
+        # los recursos: Tab hasta ellos (en la pequeña) y una imagen puesta con Return dentro del cuerpo
+        k = 0
+        while k < 4 and estado(8) != "3"
+            tecla(T_TAB, 0)
+            k = k + 1
+        end
+        tecla(T_RETURN, 0)
+        ver("Return en un recurso lo pone (una imagen dentro del cuerpo)", hasta_estado(2, "#{nodos + 3}"), quieto()[0] + " / " + mensaje())
+        captura("recursos")
     end
     if fallos == 0
         anotar("TODO BIEN")

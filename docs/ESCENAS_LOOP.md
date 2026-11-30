@@ -40,3 +40,20 @@ Decisiones del usuario sobre la sección 10 del diseño:
   `editor` del formato documentada. La posición sigue en `x` e `y` (no en una lista, como proponía el diseño): el 3D
   añadirá `z` sin cambiar el formato. La plantilla acaba con Esc (nadie atendía la acción `quit`).
 - Fases 1 y 2 (Forja, rama `escenas`): la extensión entera, primera versión.
+- Lo que salió al probarlo en el emulador:
+  - Pintar tardaba 2,6 s en 640 x 256: los tramados eran un rectángulo por punto. Ahora son rayas de puntos (con
+    `gfx_pattern`) y el mapa se trama por tramos de celdas llenas: 0,2 s.
+  - `mui_canvas_mouse_x/_y` vienen desde la esquina de la zona; la función de dibujo, en la ventana: se suma la
+    esquina.
+  - Dash tiene 8 mapas (`tilemap_*`, del 0 al 7): la vista los pedía desde el 8 y no leía ninguno.
+  - Una orden lanzada con `run_capture` no tiene el `PROGDIR:` del editor ("Please insert volume PROGDIR"): se le
+    pasa la ruta real (`file_real_path`).
+  - La extensión va con prioridad -1: una captura de pantalla de otro programa la pilla a medio pintar. La prueba
+    espera a que el contador de dibujos (`ENV:FORJA_ESCENAS_DIBUJOS`) se quede quieto.
+  - La ráfaga de flechas (un paso de deshacer) cuenta la pausa desde que se acabó de atender la tecla: pintar no es
+    una pausa del usuario.
+- Fase 3 empezada: recursos del cajón (Imágenes, Mapas, Sonidos, Escenas) con Poner y Editar; escenas de dentro y
+  objetos del mapa pintados con su imagen; doble clic en la vista abre el fichero en su editor.
+- Fase 4 empezada: página Comp. con los comportamientos del nodo (sus propiedades se cambian como las del nodo),
+  añadir, quitar y ordenar; "¿Qué quieres que haga?" al añadir un Body2D (se apaga con `ENV:Forja/escenas_preguntar`
+  = 0).
