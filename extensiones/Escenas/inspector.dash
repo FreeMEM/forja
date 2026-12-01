@@ -103,7 +103,9 @@ func in_hacer_filas(e: Escena, n: Nodo, pagina: Int)
         if json_length(evs) == 0
             _in_fila("i:", tr(1405, "Sin eventos."), "", "Info", nil)
         end
-        _in_fila("i:", tr(1406, "La hoja de eventos llega en la fase 5: hoy se ven aquí y se cambian en el fichero."), "", "Info", nil)
+        # (la fila para escribir uno nuevo: "+ Evento" la empieza)
+        _in_fila("e:+", "+", tr(1660, "(un evento nuevo)"), "Event", nil)
+        _in_fila("i:", tr(1661, "Return en un evento lo escribe en JSON: la señal y sus acciones. Vacío, lo quita."), "", "Info", nil)
     else
         _in_fila("@script", "script", tr(1407, "script"), "Script", nil)
         _in_fila("i:", tr(1408, "El nombre de un struct del juego que cumple Script (Player, Enemy). Su código va en un .dash tuyo: Forja no lo toca."), "", "Info", nil)
@@ -299,6 +301,12 @@ end
 
 # El texto con el que se empieza a escribir un valor
 func in_texto_editar(n: Nodo, f: Fila) -> String
+    if f.tipo == "Event"
+        if f.clave == "e:+"
+            return "{\"signal\": \"\", \"actions\": [{\"do\": \"sound\", \"file\": \"\"}]}"
+        end
+        return es_compacto(json_at(json_get(n.resto, "events"), Int(f.clave[2:])))
+    end
     if f.tipo == "Animations" or f.tipo == "Spawn"
         v = in_valor(n, f)
         if v == nil
@@ -311,7 +319,7 @@ end
 
 func in_editable(f: Fila) -> Bool
     t = f.tipo
-    return t != "Title" and t != "Info" and t != "Bool" and t != "Behavior" and t != "Event" and json_get_str(f.def, "control") != "bits"
+    return t != "Title" and t != "Info" and t != "Bool" and t != "Behavior" and json_get_str(f.def, "control") != "bits"
 end
 
 func in_es_numero(f: Fila) -> Bool
@@ -460,6 +468,9 @@ func in_poner_texto(e: Escena, n: Nodo, f: Fila, t0: String) -> Bool
         end
         return true
     end
+    if tipo == "Event"
+        return _in_poner_evento(e, n, f, t)
+    end
     if tipo == "Scene"
         if t == ""
             in_mensaje = tr(1416, "Una instancia necesita su escena (.escena).")
@@ -537,6 +548,67 @@ func in_poner_texto(e: Escena, n: Nodo, f: Fila, t0: String) -> Bool
     _in_apuntar(e, que)
     _in_poner(n, f, v)
     return true
+end
+
+# Un evento escrito en JSON: {"signal": "crashed", "actions": [{"do": "sound", "file": "crash.8svx"}]}. Lo vacío
+# quita el evento; la fila "e:+" lo añade al final
+func _in_poner_evento(e: Escena, n: Nodo, f: Fila, t: String) -> Bool
+    nuevo = f.clave == "e:+"
+    evs = json_get(n.resto, "events")
+    if t == ""
+        if nuevo
+            return true
+        end
+        _in_apuntar(e, hueco(tr(1662, "quitar un evento de %1"), n.nombre))
+        evs.items.remove(Int(f.clave[2:]))
+        if json_length(evs) == 0
+            json_remove(n.resto, "events")
+        end
+        return true
+    end
+    v = json_parse(t)
+    if v == nil or v.kind != JSON_OBJECT or json_get_str(v, "signal") == "" or json_get(v, "actions") == nil or json_get(v, "actions").kind != JSON_ARRAY
+        in_mensaje = tr(1663, "Se espera {\"signal\": \"crashed\", \"actions\": [{\"do\": \"sound\", \"file\": \"crash.8svx\"}]}")
+        return false
+    end
+    acs = json_get(v, "actions")
+    i = 0
+    while i < json_length(acs)
+        a = json_at(acs, i)
+        d = json_get_str(a, "do")
+        if a.kind != JSON_OBJECT or json_get(json_get(es_api, "actions"), d) == nil
+            in_mensaje = hueco(tr(1664, "Esa acción no existe: %1. Son: "), d) + in_acciones()
+            return false
+        end
+        i = i + 1
+    end
+    if nuevo
+        _in_apuntar(e, hueco(tr(1665, "añadir un evento a %1"), n.nombre))
+        if evs == nil
+            evs = json_array()
+            json_set(n.resto, "events", evs)
+        end
+        json_push(evs, v)
+    else
+        _in_apuntar(e, hueco2(tr(1410, "cambiar %1 de %2"), f.etiqueta, n.nombre))
+        evs.items[Int(f.clave[2:])] = v
+    end
+    return true
+end
+
+# Los nombres de las acciones de la API, separados por comas
+func in_acciones() -> String
+    acs = json_get(es_api, "actions")
+    r = ""
+    i = 0
+    while i < json_length(acs)
+        if i > 0
+            r = r + ", "
+        end
+        r = r + json_name_at(acs, i)
+        i = i + 1
+    end
+    return r
 end
 
 # -/+ en un número: paso 1 (10 con Mayúsculas) o, en un Fixed, 0,25 (1 con Mayúsculas; 0,05 si su rango es corto)

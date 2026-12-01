@@ -1,4 +1,4 @@
-; Texts of /home/freemem/Projects/forja/.worktrees/mapas-moto/extensiones/Escenas/editor_escenas.dash (tools/catalogo.py)
+; Texts of /home/freemem/Projects/forja/.worktrees/curso-moto/extensiones/Escenas/editor_escenas.dash (tools/catalogo.py)
 ;
 MSG_80 (80//)
 No hay memoria para el fichero.
@@ -432,8 +432,6 @@ MSG_1404 (1404//)
 Sin comportamientos.
 MSG_1405 (1405//)
 Sin eventos.
-MSG_1406 (1406//)
-La hoja de eventos llega en la fase 5: hoy se ven aquí y se cambian en el fichero.
 MSG_1407 (1407//)
 script
 MSG_1408 (1408//)
@@ -636,3 +634,19 @@ MSG_1656 (1656//)
 Ajustes guardados en juego.fragua y juego.dash; %1 abre ahora la pantalla con game_screen (Amiga-Z en Forja lo deshace).
 MSG_1657 (1657//)
 Ajustes guardados en juego.fragua y juego.dash (game_screen).
+MSG_1660 (1660//)
+(un evento nuevo)
+MSG_1661 (1661//)
+Return en un evento lo escribe en JSON: la señal y sus acciones. Vacío, lo quita.
+MSG_1662 (1662//)
+quitar un evento de %1
+MSG_1663 (1663//)
+Se espera {\"signal\": \"crashed\", \"actions\": [{\"do\": \"sound\", \"file\": \"crash.8svx\"}]}
+MSG_1664 (1664//)
+Esa acción no existe: %1. Son: 
+MSG_1665 (1665//)
+añadir un evento a %1
+MSG_1666 (1666//)
++ Evento
+MSG_1667 (1667//)
+La señal y sus acciones, en JSON. Acciones: 

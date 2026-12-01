@@ -88,6 +88,7 @@ const A_QUITAR = 302
 const A_BUSCAR = 303
 const A_PAGINA = 310
 const A_COMP_ANADIR = 320
+const A_EV_ANADIR = 321
 const A_REC_PAG = 330
 const A_REC_PONER = 340
 const A_REC_EDITAR = 341
@@ -1368,7 +1369,7 @@ func dibujar_inspector(e: Escena, x: Int, y: Int, w: Int, h: Int)
             alto_avisos = alto_avisos + font_height() + 8
         end
     end
-    if e.pagina == IN_PAG_COMP
+    if e.pagina == IN_PAG_COMP or e.pagina == IN_PAG_EVEN
         alto_avisos = alto_avisos + font_height() + 10
     end
     yfin = y + h - 4 - alto_avisos
@@ -1440,8 +1441,18 @@ func dibujar_inspector(e: Escena, x: Int, y: Int, w: Int, h: Int)
         elif f.tipo == "Event"
             gfx_pen(tema.acento)
             texto(x + 6, ty, f.etiqueta)
-            gfx_pen(tema.texto)
-            texto_en(x + 22, ty, f.corto, w - 28)
+            in_pos = in_pos + f.clave + ",#{x + w / 2},#{ry + fh / 2};"
+            if ed_activo and ed_donde == "insp:" + f.clave
+                # escribiéndolo: el JSON en un campo a lo ancho
+                campo(x + 20, ry + 1, x + w - 6, ry + fh - 2, ed_donde, ed_texto, false)
+            else
+                gfx_pen(tema.texto)
+                if f.clave == "e:+"
+                    gfx_pen(tema.tenue)
+                end
+                texto_en(x + 22, ty, f.corto, w - 28)
+            end
+            bt(x + 1, ry, x + w - 2, ry + fh - 1, A_FILA + r)
         else
             dibujar_fila(e, n, f, r, x, ry, w, fh, lw, vx1, vx2, ty)
         end
@@ -1456,6 +1467,9 @@ func dibujar_inspector(e: Escena, x: Int, y: Int, w: Int, h: Int)
     yy = yfin + 2
     if e.pagina == IN_PAG_COMP
         boton(x + 6, yy, x + w - 7, yy + font_height() + 4, tr(1065, "+ Comportamiento"), false, false, A_COMP_ANADIR)
+        yy = yy + font_height() + 10
+    elif e.pagina == IN_PAG_EVEN
+        boton(x + 6, yy, x + w - 7, yy + font_height() + 4, tr(1666, "+ Evento"), false, false, A_EV_ANADIR)
         yy = yy + font_height() + 10
     end
     k = 0
@@ -2333,6 +2347,8 @@ func empezar_fila(e: Escena, r: Int)
         ed_empezar("insp:" + f.clave, in_texto_editar(n, f))
         if f.tipo == "Animations" or f.tipo == "Spawn"
             avisar(tr(1084, "Se escribe en JSON (avanzado). Return lo pone, Esc lo deja."), 0)
+        elif f.tipo == "Event"
+            avisar(tr(1667, "La señal y sus acciones, en JSON. Acciones: ") + in_acciones(), 0)
         end
     end
     redibujar()
@@ -2743,6 +2759,15 @@ func accion(e: Escena, a: Int, teclas: Int, doble: Bool)
         redibujar()
     elif a == A_COMP_ANADIR
         abrir_lista("comp", false)
+    elif a == A_EV_ANADIR
+        foco = F_INSP
+        r = 0
+        while r < in_filas.length
+            if in_filas[r].clave == "e:+"
+                empezar_fila(e, r)
+            end
+            r = r + 1
+        end
     end
 end
 

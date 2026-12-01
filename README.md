@@ -251,7 +251,8 @@ vuelven a abrir la próxima vez con la sesión.
     daño, que se ven encima como una trama de colores. El juego lo lee con `tilemap_get`.
   - Objetos (página Objetos): un clic pone uno de la clase elegida (jugador, enemigo, moneda, puerta, otro) o elige
     el que hay; arrastrando se mueve y Supr lo quita. Pueden llevar un sprite. El juego los busca con
-    `tilemap_object_find`.
+    `tilemap_object_find`. Las clases se enseñan en tu idioma y se guardan en inglés (`player`, `enemy`, `coin`,
+    `door`, `car`, `bus`, `rival`, `other`), como las usan Fragua y sus ejemplos.
   - Amiga-Z y Amiga-R deshacen y rehacen; C copia las líneas de Dash que lo cargan y lo pintan.
   - Niveles largos (de hasta 1024 columnas): debajo de la vista, un minimapa con el mapa entero; un clic o arrastrar
     en él lleva la vista ahí. Alt + flechas va al principio o al final; la rueda va a los lados si el mapa cabe de
@@ -264,6 +265,9 @@ vuelven a abrir la próxima vez con la sesión.
   - "Tileset de LEDs..." (página Mapa) hace un tileset con la paleta LED: diez tiles por color, uno por tipo de choque
     (sólido, plataforma, escalera, daño, rampas y cuestas), rellenos de LEDs como `led_tile` de Fragua. Con él,
     "Choques a la vez" pone el choque de cada tile al pintarlo (en espejo, la rampa contraria).
+  - "Añadir una imagen..." (página Mapa) corta en tiles un dibujo de Sprites más grande que un tile (un coche, un
+    rótulo) y los añade al final del tileset, que se guarda. El dibujo queda copiado: Amiga-V lo pega en el mapa. Su
+    choque no lo pone "Choques a la vez": se pinta en la capa de choques.
 
   ![El editor de mapas con un nivel de 40 x 20](docs/img/mapas.png)
 
