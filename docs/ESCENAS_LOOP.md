@@ -57,3 +57,19 @@ Decisiones del usuario sobre la sección 10 del diseño:
 - Fase 4 empezada: página Comp. con los comportamientos del nodo (sus propiedades se cambian como las del nodo),
   añadir, quitar y ordenar; "¿Qué quieres que haga?" al añadir un Body2D (se apaga con `ENV:Forja/escenas_preguntar`
   = 0).
+- Catálogo inglés traducido (`extensiones/Escenas/catalogos/english.ct`); los textos van del 1001 en adelante (los de
+  80 a 145 son de Sprites, que se importa, y los de 400 a 442, de `lib/red`).
+
+## Lo que falta (de las fases 0 a 4)
+
+- Fase 0: las otras cinco plantillas de juego (cenital, matamarcianos, puzle, carreras, isométrico) como proyectos.
+- Fase 1: ninguna prueba en MUI 3.8 (`sys32rtg38`) todavía; el árbol no se reordena arrastrando (sí con Alt +
+  flechas); varios nodos elegidos a la vez.
+- Fase 2: elegir con caja; desplazar copiando lo pintado (`ScrollRaster`); la mitad de zoom en Cajas; Cajas solo con
+  muchos nodos; las medidas de tiempos con tope.
+- Fase 3: arrastrar de Recursos a la vista (hoy: elegir y Return o Poner); cambios locales de una instancia ("*" y
+  ">" del diseño); miniaturas; "Dónde se usa"; Traer...; ver la escena de dentro con sus cajas en Cajas.
+- Fase 4: "Solo los que valen para este nodo" en la lista de comportamientos y los avisos de dos que mueven (la API
+  no dice para qué nodos vale cada uno ni qué toca); Ajustes del juego (acciones, variables); el recorrido 4.1
+  grabado.
+- Empaquetado: `tools/paquete.py` tiene que poner junto a la extensión `fragua.json` y la orden `Escena` de Fragua.
