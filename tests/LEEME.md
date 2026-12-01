@@ -129,6 +129,10 @@ Editor de mapas (`docs/MAPAS_DISENO.md`): `tests/mapas_base.sh <Dash>` prueba `e
 elige tiles, pinta, pone espejo, borra, arrastra el lápiz, hace una caja y un relleno, deshace, usa el cuentagotas,
 crea una capa, cambia el ancho y el zoom, mueve la vista y guarda; `tests/fmap.py` mira el fichero guardado.
 `tests/mapa_ejemplo.py` hace el tileset y el mapa de ejemplo; `MAPA=1 tests/ventana.sh ...` lo abre para capturas.
+Niveles largos: `tests/mapas_largos.sh <Dash>` (sin ventana: un mapa de 1000 columnas, tramos copiados, repetidos,
+insertados, cortados y pegados con sus objetos, el tileset de LEDs y "choques a la vez") y `tests/mapas_largo_forja.sh
+<Dash>` (`tests/mapas_largo_forja.dash`: un nivel de motos de 600 x 14 de `tests/nivel_moto.py`; el minimapa, Alt +
+flechas, elegir un tramo, Amiga-C, Amiga-D dos veces, una rampa con su choque y guardar; `RTG=1`, `CAPTURAS=cajón`).
 
 `tests/pantalla.sh <worktree de Dash>`: `tests/pantalla.dash` arranca Forja con la preferencia de su propia
 pantalla y comprueba que Forja está en `FORJA`, que es la pública por defecto, que un programa que no dice pantalla
@@ -170,7 +174,14 @@ compila con Dash y lo ejecuta en el emulador con su IFF: los dos tienen que carg
 comprimido como los de DPaint, dibuja, rellena, deshace, duplica y voltea, lo pasa a sprite de hardware, guarda,
 comprueba con `bob_load` y con `iff.py` que el fichero es lo que enseñaba el editor, mide el cambio de pestaña, crea
 un BOB y sale descartando. `tests/sprites_todas.sh <worktree de Dash>` pasa todas las de sprites con un resumen
-(unos 20 minutos).
+(unos 20 minutos). Las luces: `tests/sprites_luces.sh` (sin ventana: la paleta LED, el pincel de neón, el de LEDs y su
+relleno) y `tests/sprites_luces_forja.sh` (con el ratón: paleta LED, un trazo y una línea de neón y una caja de LEDs;
+`RTG=1`, `CAPTURAS=cajón`).
+
+Escenas con un juego de motos: `tests/escenas_moto.sh <Dash> <Fragua>` (`tests/escenas_moto.dash`, el proyecto de
+`tests/moto_escena.py`: un nivel largo, una moto de neón con Motorbike que va sola y la cámara). Pone en los ajustes del
+juego la pantalla de scroll y la paleta LED, juega con F5 y lo para; mira Motorbike en "¿Qué quieres que haga?" y,
+fuera, `juego.fragua`, `juego.dash` y `main.dash`. En RTG por defecto (compila deprisa); `A1200=1` en el A1200.
 
 Con la sonda, Forja apunta también los eventos que recibe en `RAM:forja-eventos.txt` (número de evento, y en los del
 editor la tecla, el botón y los calificadores; en los de arrastre, su estado). Si la prueba tiene abierto un fichero

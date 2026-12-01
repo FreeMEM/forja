@@ -1,0 +1,268 @@
+# Hace de usuario del editor de escenas con un juego de motos (tests/moto_escena.py: un nivel de 600 x 14 con tileset
+# de LEDs, la moto con Motorbike que va sola y la cámara): pone en los ajustes del juego la pantalla de scroll y la
+# paleta LED, juega (F5) y lo para con Forja; mira la lista de "¿Qué quieres que haga?" de un Body2D (Motorbike).
+# Lo arranca tests/escenas_moto.sh; anota en DH0:Prueba/escenas_moto.txt.
+
+const AMIGA = 8
+const T_RETURN = 0x44
+const T_TAB = 0x42
+const T_SUPR = 0x46
+const T_ESC = 0x45
+const T_DERECHA = 0x4E
+const T_F2 = 0x51
+const T_F5 = 0x54
+
+var fallos: Int = 0
+var registro: String = ""
+
+func anotar(texto: String)
+    registro = registro + texto + "\n"
+    file_write_text("DH0:Prueba/escenas_moto.txt", registro)
+end
+
+func ver(paso: String, cierto: Bool, detalle: String)
+    if cierto
+        anotar("bien: " + paso)
+    else
+        anotar("FALLO: " + paso + ": [" + detalle + "]")
+        fallos = fallos + 1
+    end
+end
+
+func activar_titulo(t: String) -> Bool
+    if not str_starts(input_active_title(), t)
+        w = window_find(t)
+        if w != 0
+            window_found_activate(w)
+            time_delay(10)
+        end
+    end
+    return str_starts(input_active_title(), t)
+end
+
+func sonda() -> [String]
+    time_delay(15)
+    t = file_read_text("RAM:forja-escena.txt")
+    if t == nil
+        return ["-"]
+    end
+    return str_split(t, "\n")
+end
+
+# Espera a que el editor acabe lo último (la sonda deja de cambiar)
+func quieto() -> [String]
+    a = sonda()
+    n = 0
+    while n < 60
+        b = sonda()
+        if str_join(b, "\n") == str_join(a, "\n")
+            return b
+        end
+        a = b
+        n = n + 1
+    end
+    return a
+end
+
+func estado(i: Int) -> String
+    return str_split(quieto()[0], " ")[i]
+end
+
+func elegido() -> String
+    return quieto()[1]
+end
+
+func mensaje() -> String
+    return quieto()[2]
+end
+
+# La línea de un nodo: N|ruta|tipo|x|y|z|x1|y1|x2|y2|y_del_árbol
+func nodo(ruta: String) -> [String]
+    for l in quieto()
+        p = str_split(l, "|")
+        if p.length >= 11 and p[1] == ruta
+            return p
+        end
+    end
+    return []
+end
+
+# Espera (8 s como mucho) a que el campo i de la primera línea de la sonda valga v
+func hasta_estado(i: Int, v: String) -> Bool
+    n = 0
+    while n < 25
+        p = str_split(sonda()[0], " ")
+        if p.length > i and p[i] == v
+            return true
+        end
+        n = n + 1
+    end
+    return false
+end
+
+func hasta_elegido(ruta: String) -> Bool
+    n = 0
+    while n < 40
+        if sonda()[1] == ruta
+            return true
+        end
+        n = n + 1
+    end
+    return false
+end
+
+# Espera a que el nodo esté y su x valga x
+func hasta_x(ruta: String, x: String) -> Bool
+    n = 0
+    while n < 40
+        p = nodo(ruta)
+        if p.length == 11 and p[3] == x
+            return true
+        end
+        n = n + 1
+    end
+    return false
+end
+
+func boton(accion: Int) -> Bool
+    for b in str_split(str_trim(env_get("FORJA_ESCENAS_BOTONES")), " ")
+        p = str_split(b, ",")
+        if p.length == 3 and Int(p[0]) == accion
+            input_click(Int(p[1]), Int(p[2]), 0)
+            time_delay(10)
+            return true
+        end
+    end
+    anotar("(no hay botón #{accion})")
+    return false
+end
+
+# Un clic en el valor de la fila del inspector con esa clave
+func fila(clave: String) -> Bool
+    for f in str_split(env_get("FORJA_ESCENAS_FILAS"), ";")
+        p = str_split(f, ",")
+        if p.length == 3 and p[0] == clave
+            input_click(Int(p[1]), Int(p[2]), 0)
+            time_delay(10)
+            return true
+        end
+    end
+    anotar("(no hay fila " + clave + ": " + env_get("FORJA_ESCENAS_FILAS") + ")")
+    return false
+end
+
+# Una captura de la pantalla de delante, ya quieta, en DH0:Prueba/capturas (tests/escenas_forja.sh las saca con
+# CAPTURAS=cajón)
+func captura(nombre: String)
+    quieto()
+    # que haya acabado de pintar: el contador de dibujos, quieto un segundo
+    a = env_get("FORJA_ESCENAS_DIBUJOS")
+    n = 0
+    while n < 20
+        time_delay(50)
+        b = env_get("FORJA_ESCENAS_DIBUJOS")
+        if a == b
+            break
+        end
+        a = b
+        n = n + 1
+    end
+    dir_create("DH0:Prueba/capturas")
+    screen_save_png("DH0:Prueba/capturas/escenas_" + nombre + ".png")
+end
+
+func tecla(codigo: Int, q: Int)
+    input_key(codigo, q)
+    time_delay(6)
+end
+
+
+const A_AJ_SCROLL = 29981
+const A_AJ_LED = 29983
+
+func parar_juego()
+    activar_titulo("Forja")
+    b = str_split(env_get("FORJA_BOTONES"), " ")
+    i = 4
+    while i < b.length
+        q = str_split(b[i], ":")
+        if q.length >= 3 and Int(q[0]) == 11
+            input_click(Int(q[1]) + Int(q[2]) / 2, Int(b[1]) + Int(b[2]) / 2, 0)
+        end
+        i = i + 1
+    end
+end
+
+Main
+    n = 0
+    while n < 600 and not (file_read_text("RAM:forja-escena.txt") != nil and str_starts(file_read_text("RAM:forja-escena.txt"), "nivel") and activar_titulo("Escenas"))
+        time_delay(5)
+        n = n + 1
+    end
+    if n >= 600
+        ver("la ventana del editor aparece con nivel.escena", false, input_active_title())
+    else
+        s = quieto()
+        ver("nivel.escena: 5 nodos", estado(2) == "5", s[0])
+        ver("el mapa largo se ve en la vista", nodo("Nivel/Carretera").length == 11, str_join(nodo("Nivel/Carretera"), "|"))
+        captura("moto_escena")
+        # Juego > Ajustes del juego...: scroll de hardware y paleta LED
+        ver("el menú Juego > Ajustes del juego", input_menu(4, 3, 5), "")
+        time_delay(20)
+        ver("los ajustes, abiertos", str_contains(quieto()[3], "|ajustes|"), sonda()[3])
+        boton(A_AJ_SCROLL)
+        boton(A_AJ_LED)
+        captura("moto_ajustes")
+        tecla(T_RETURN, 0)
+        time_delay(50)
+        ver("aceptar: juego.dash con open_scroll_screen y led_palette", str_contains(mensaje(), "juego.dash"), mensaje())
+        j = file_read_text("DH0:Prueba/fragua/moto/juego.dash")
+        ver("juego.dash", j != nil and str_contains(j, "open_scroll_screen(320, 256, 4)") and str_contains(j, "led_palette(["), "")
+        activar_titulo("Escenas")
+        time_delay(20)
+        # F5: guarda, convierte la escena, Forja guarda main.dash (cambiado) y lo compila y ejecuta
+        tecla(T_F5, 0)
+        n = 0
+        while n < 120 and not str_contains(sonda()[2], "Jugando") and not str_contains(sonda()[2], "No ")
+            time_delay(250)
+            n = n + 1
+        end
+        anotar("(F5: #{n * 5} s hasta jugar)")
+        ver("F5: juega", str_contains(mensaje(), "Jugando"), mensaje())
+        # (screen_save_png de una pantalla de scroll no saca lo que se ve: las capturas, del emulador)
+        anotar("(jugando: #{time_ms() / 1000} s)")
+        time_delay(1000)
+        parar_juego()
+        n = 0
+        while n < 30 and not str_contains(sonda()[2], "Jugaste")
+            time_delay(50)
+            n = n + 1
+        end
+        ver("al salir del juego: Jugaste", str_contains(mensaje(), "Jugaste"), mensaje())
+        # un Body2D pregunta qué hace: Motorbike, la segunda
+        activar_titulo("Escenas")
+        input_text("a")
+        time_delay(10)
+        input_text("body")
+        tecla(T_RETURN, 0)
+        ver("añadir un Body2D: la pregunta", str_contains(quieto()[3], "|que|"), quieto()[3])
+        tecla(0x4D, 0)
+        captura("moto_que_hace")
+        tecla(T_RETURN, 0)
+        ver("Motorbike: la página de comportamientos", hasta_estado(9, "1"), quieto()[0])
+    end
+    if fallos == 0
+        anotar("TODO BIEN")
+    end
+    # sale sin guardar la escena (el Body2D de la prueba)
+    activar_titulo("Forja")
+    input_key(0x10, AMIGA)
+    n = 0
+    while n < 20 and input_active_title() != "Cambios sin guardar"
+        time_delay(5)
+        n = n + 1
+    end
+    if input_active_title() == "Cambios sin guardar"
+        input_key(0x22, 0)
+    end
+end

@@ -30,6 +30,11 @@ const EV_EJECUTAR = 16
 const EV_DESHACER = 20
 const EV_REHACER = 21
 const EV_TILESET = 22
+const EV_COPIAR = 30         # los tramos: copiar, cortar, pegar, repetir, insertar (mp_tramo, en ese orden)
+const EV_CORTAR = 31
+const EV_PEGAR = 32
+const EV_REPETIR = 33
+const EV_INSERTAR = 34
 const EV_FORJA = 25          # Ventana > Forja: la ventana de Forja delante
 const EV_SALIR_FORJA = 26    # Amiga-Q: sale de Forja (como en su ventana)
 const ALTO_PESTANAS = 18
@@ -130,6 +135,12 @@ func hacer_ventana()
     mui_menu_begin(tr(10, "Editar"))
     mui_menu_item(tr(11, "Deshacer"), "Z", EV_DESHACER)
     mui_menu_item(tr(12, "Rehacer"), "R", EV_REHACER)
+    mui_menu_separator()
+    mui_menu_item(tr(244, "Copiar"), "C", EV_COPIAR)
+    mui_menu_item(tr(245, "Cortar"), "X", EV_CORTAR)
+    mui_menu_item(tr(246, "Pegar"), "V", EV_PEGAR)
+    mui_menu_item(tr(257, "Repetir a la derecha"), "D", EV_REPETIR)
+    mui_menu_item(tr(258, "Insertar (correr a la derecha)"), "I", EV_INSERTAR)
     mui_menu_separator()
     mui_menu_item(tr(13, "Elegir el tileset..."), "T", EV_TILESET)
     mui_menu_end()
@@ -236,6 +247,10 @@ func resultado(h: Hoja, r: Int)
         elegir_tileset(h)
         return
     end
+    if (r & MP_TILESET_LED) != 0
+        tileset_led(h)
+        return
+    end
     if (r & MP_SPRITE) != 0
         if file_open_dialog(tr(221, "Sprite del objeto"), SP_PATRON) and mp_objeto_sprite(h.m, file_fullpath(), mp_cajon_de(h.ruta))
             h.cambiado = true
@@ -304,6 +319,20 @@ func elegir_tileset(h: Hoja)
         avisar(mp_error, 1)
     end
     redibujar()
+end
+
+# Un tileset de LEDs nuevo (mp_tileset_led), donde diga la petición de ficheros (leds.iff junto al mapa)
+func tileset_led(h: Hoja)
+    if not file_save_dialog(tr(259, "Tileset de LEDs"), "leds.iff")
+        return
+    end
+    ruta = file_fullpath()
+    if mp_tileset_led(h.m, ruta, mp_cajon_de(h.ruta))
+        h.cambiado = true
+        avisar(hueco(tr(260, "Tileset de LEDs: %1. Diez tiles por color (sólido, plataforma, escalera, daño, rampas y cuestas); pintarlos pone su choque."), tilemap_tileset(h.m.id)), 2)
+    else
+        avisar(mp_error, 1)
+    end
 end
 
 # --- Abrir, nuevo, guardar y cerrar ---
@@ -490,6 +519,9 @@ func editar_evento(ev: Int)
         h.cambiado = true
     elif ev == EV_TILESET
         elegir_tileset(h)
+    elif ev >= EV_COPIAR and ev <= EV_INSERTAR
+        resultado(h, mp_tramo(h.m, ev - EV_COPIAR))
+        return
     end
     redibujar()
 end
@@ -517,7 +549,7 @@ func evento(ev: Int) -> Bool
         cerrar_todas()
     elif ev == EV_COMPILAR or ev == EV_EJECUTAR
         compilar(ev == EV_EJECUTAR)
-    elif ev >= EV_DESHACER and ev <= EV_TILESET
+    elif (ev >= EV_DESHACER and ev <= EV_TILESET) or (ev >= EV_COPIAR and ev <= EV_INSERTAR)
         editar_evento(ev)
     elif ev == EV_SALIR_FORJA
         # (Forja pregunta por lo que haya sin guardar, también lo de aquí, y manda SALIR)
@@ -552,12 +584,13 @@ func publicar_sonda()
     if h == nil or not abierta
         return
     end
-    g = "#{zona_x} #{zona_y} #{zona_ancho} #{zona_alto}|" + mp_geometria(h.m) + "|" + mp_botones()
+    g = "#{zona_x} #{zona_y} #{zona_ancho} #{zona_alto}|" + mp_geometria(h.m) + "|" + mp_botones() + "|" + mp_geometria_mini(h.m)
     if g != sonda_geo
         sonda_geo = g
         env_set("FORJA_MAPAS_LIENZO", "#{zona_x} #{zona_y} #{zona_ancho} #{zona_alto}", false)
         env_set("FORJA_MAPA", mp_geometria(h.m), false)
         env_set("FORJA_MAPA_BOTONES", mp_botones(), false)
+        env_set("FORJA_MAPA_MINI", mp_geometria_mini(h.m), false)
     end
     env_set("FORJA_MAPAS_DIBUJO", "#{mp_ms_dibujo}", false)
 end

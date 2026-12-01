@@ -154,3 +154,28 @@ alto de la pantalla.
 - "Código" añade cómo leer los choques y un bucle por cada clase de objeto con `tilemap_object_find`.
 - Pruebas: `mapas_base` y `mapas_forja` ampliadas; `tests/fmap.py` lee y escribe objetos y capas de choques.
 
+
+## 10. Niveles largos de lado y luces (2026-12-01, rama `mapas-moto`)
+
+Para el juego de motos de Fragua (paso I4 de `fragua/docs/FRAGUA_LOOP.md`; lo pidió el usuario).
+- **Mapas anchos:** hasta 1024 columnas (el tope de `tilemap_create` en Dash). Pintar y desplazarse no dependen del
+  ancho: la vista pinta solo lo que se ve. La sonda de las pruebas da 128 columnas desde la vista si hay más.
+- **Minimapa:** debajo de la vista cuando el mapa no cabe. Un punto por columna (o por varias, si no caben), estirado
+  hacia abajo hasta unos 28 píxeles; el color de cada tile es el que más usa (en una paleta LED, el encendido). Se hace
+  entero al abrir, deshacer o cambiar de golpe, y punto a punto al pintar. Lleva un marco donde está la vista, un
+  punto por objeto y el tramo elegido. Clic o arrastre: la vista va ahí, centrada.
+- **Ir rápido:** Alt + flechas, al principio o al final; la rueda, a los lados si el mapa cabe de alto; "Ancho x 2".
+- **Tramos** (herramienta Elegir, S): copiar, cortar, pegar, repetir a la derecha (Amiga-D: pega justo detrás del
+  tramo elegido y elige la copia, así que cada pulsación alarga el nivel con otra), insertar (corre a la derecha lo que
+  hay) y vaciar. Van todas las capas y los objetos con la esquina dentro. Pegar más allá del final alarga el mapa.
+  Deshacer: el mapa entero en `RAM:`, como los cambios de tamaño.
+- **Choques de Fragua:** del 5 al 10, las rampas (`TILE_SLOPE_UP`, `_DOWN`) y las cuestas suaves
+  (`TILE_SLOPE_UP_LOW`...), con su forma en la trama (`mp_altura_choque`, la misma cuenta que `fragua_tile_h`).
+- **Tileset de LEDs** (`mp_tileset_led`): un IFF de 4 planos con la paleta LED de Fragua (`sp_paleta_led` del editor
+  de sprites, la cuenta de `led_palette`) y diez tiles por color LED, uno por tipo de choque, rellenos de LEDs como
+  `led_tile` (punto encendido cada 4 píxeles con su halo en cruz). Si el mapa no tiene capa de choques, le añade una,
+  oculta. Con él, **"Choques a la vez"**: pintar el tile t pone en la capa de choques el tipo `(t - 1) % 10 + 1` (en
+  espejo H, la rampa contraria); se enciende solo al leer un mapa cuyo tileset se llama `*led*` y tiene capa de choques.
+- **Clases de objeto** nuevas: coche, autobús y rival.
+- Pruebas: `tests/mapas_largos.sh` (sin ventana), `tests/mapas_largo_forja.sh` (con el ratón, un nivel de 600 x 14 de
+  `tests/nivel_moto.py`; `RTG=1` y `CAPTURAS=cajón`).

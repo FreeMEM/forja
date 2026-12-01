@@ -1,0 +1,93 @@
+# Prueba sin ventana de lo de los niveles largos del editor de mapas: un mapa de 1000 columnas, los tramos (elegir,
+# copiar, pegar, repetir a la derecha, insertar, cortar y vaciar, con objetos y deshacer), el ancho doble, los tipos
+# de choque de las rampas de Fragua, el tileset de LEDs (paleta LED y formas de led_tile) y "choques a la vez".
+# tests/mapas_largos.sh la ejecuta.
+
+import "../extensiones/Mapas/mapas.dash"
+
+var fallos: Int = 0
+
+func ver(paso: String, cierto: Bool)
+    if cierto
+        Print "bien: " + paso
+    else
+        Print "FALLO: " + paso
+        fallos = fallos + 1
+    end
+end
+
+Main
+    m = mp_nuevo(1000, 14, 16)
+    ver("un mapa de 1000 x 14", m != nil and tilemap_width(m.id) == 1000)
+    tilemap_layer_add(m.id)
+    tilemap_layer_set(m.id, 1, "choques", MP_TIPO_CHOQUES, true)
+    # un trozo de carretera: suelo en la fila 12, una rampa y un coche
+    x = 0
+    while x < 8
+        tilemap_set(m.id, 0, x, 12, 1)
+        tilemap_set(m.id, 1, x, 12, MP_SOLIDO)
+        x = x + 1
+    end
+    tilemap_set(m.id, 1, 3, 11, MP_RAMPA_SUBE)
+    m.clase = "coche"
+    mp_objeto_poner(m, 5, 11)
+    mp_elegir(m, 7, 13, 0, 10)
+    ver("elegir de 0, 10 a 7, 13 (al revés también)", m.sx1 == 0 and m.sy1 == 10 and m.sx2 == 7 and m.sy2 == 13)
+    ver("copiar", mp_copiar(m) and mp_hay_copia())
+    d = m.deshacer.length
+    ver("repetir a la derecha", mp_repetir(m) and m.sx1 == 8 and m.sx2 == 15 and tilemap_get(m.id, 0, 12, 12) == 1 and tilemap_get(m.id, 1, 11, 11) == MP_RAMPA_SUBE)
+    ver("con su coche", tilemap_objects(m.id) == 2 and tilemap_object_x(m.id, 1) == 13 * 16 and tilemap_object_kind(m.id, 1) == "coche")
+    mp_repetir(m)
+    mp_repetir(m)
+    ver("tres veces: hasta la columna 31", m.sx2 == 31 and tilemap_get(m.id, 1, 27, 11) == MP_RAMPA_SUBE and tilemap_objects(m.id) == 4)
+    ver("un paso de deshacer cada vez", m.deshacer.length == d + 3)
+    ver("deshacer la última", mp_deshacer(m) and tilemap_get(m.id, 1, 27, 11) == 0 and tilemap_objects(m.id) == 3)
+    mp_elegir(m, 8, 10, 15, 13)
+    ver("insertar en la columna 8: lo de detrás se corre", mp_pegar(m, true) and tilemap_width(m.id) == 1008 and tilemap_get(m.id, 1, 19, 11) == MP_RAMPA_SUBE and tilemap_get(m.id, 1, 27, 11) == MP_RAMPA_SUBE)
+    ver("y sus objetos también", tilemap_objects(m.id) == 4 and tilemap_object_x(m.id, 1) == 21 * 16)
+    mp_elegir(m, 0, 10, 7, 13)
+    ver("cortar", mp_cortar(m) and tilemap_get(m.id, 0, 0, 12) == 0 and tilemap_objects(m.id) == 3)
+    mp_elegir(m, 990, 10, 990, 10)
+    ver("pegar al final: el mapa se alarga", mp_pegar(m, false) and tilemap_width(m.id) == 1008 and tilemap_get(m.id, 0, 997, 12) == 1)
+    mp_elegir(m, 1004, 10, 1004, 10)
+    ver("pegar casi al final: el mapa crece lo justo", mp_pegar(m, false) and tilemap_width(m.id) == 1012 and tilemap_get(m.id, 0, 1011, 12) == 1)
+    ver("vaciar el tramo", mp_borrar_tramo(m) and tilemap_get(m.id, 0, 1006, 12) == 0)
+    ver("el ancho doble, hasta 1024", mp_tamano(m, 2048, 14) == false and str_contains(mp_error, "1024"))
+    mp_error = ""
+    mp_cerrar(m)
+    # el tileset de LEDs y los choques a la vez
+    m = mp_nuevo(40, 14, 16)
+    ver("un tileset de LEDs", mp_tileset_led(m, "RAM:leds.iff", "RAM:") and mp_tiles(m) == 50 and tilemap_tileset(m.id) == "leds.iff")
+    ver("le pone una capa de choques", tilemap_layers(m.id) == 2 and mp_capa_choques(m) == 1 and m.choques_auto)
+    s = m.tileset
+    ver("con la paleta LED", s.paleta[2] == 0x40FF40 and s.paleta[15] == 0xFFCFF7 and s.planos == 4)
+    t = s.fotos[0]
+    ver("el sólido: LEDs verdes con su halo y negro entre ellos", t[2 * 16 + 2] == 2 and t[2 * 16 + 1] == 1 and t[0] == 0 and t[14 * 16 + 14] == 2)
+    t = s.fotos[MP_RAMPA_SUBE - 1]
+    ver("la rampa que sube: abajo a la derecha sí, arriba a la izquierda no", t[14 * 16 + 14] == 2 and t[2 * 16 + 2] == 0 and t[14 * 16 + 2] == 2)
+    t = s.fotos[10 + MP_SOLIDO - 1]
+    ver("el segundo color, cian", t[2 * 16 + 2] == 5)
+    m.capa = 0
+    mp_apuntar(m)
+    mp_poner(m, 0, 3, 12, 5)
+    mp_poner(m, 0, 4, 12, 5 + MP_ESPEJO_H)
+    mp_poner(m, 0, 5, 12, 10 + 7)
+    mp_poner(m, 0, 6, 12, 1)
+    mp_cerrar_paso(m)
+    ver("choques a la vez: la rampa, en espejo la otra, la cuesta del segundo color y el sólido", tilemap_get(m.id, 1, 3, 12) == MP_RAMPA_SUBE and tilemap_get(m.id, 1, 4, 12) == MP_RAMPA_BAJA and tilemap_get(m.id, 1, 5, 12) == MP_CUESTA_SUBE_1 and tilemap_get(m.id, 1, 6, 12) == MP_SOLIDO)
+    ver("deshacer quita los dos", mp_deshacer(m) and tilemap_get(m.id, 0, 3, 12) == 0 and tilemap_get(m.id, 1, 3, 12) == 0)
+    mp_apuntar(m)
+    mp_poner(m, 0, 3, 12, 6)
+    mp_poner(m, 0, 3, 12, 0)
+    mp_cerrar_paso(m)
+    ver("borrar el tile borra el choque", tilemap_get(m.id, 1, 3, 12) == 0)
+    ver("las alturas de las cuestas, como Fragua", mp_altura_choque(MP_CUESTA_SUBE_2, 0, 16) == 8 and mp_altura_choque(MP_CUESTA_BAJA_2, 15, 16) == 0 and mp_altura_choque(MP_RAMPA_BAJA, 0, 16) == 16)
+    ver("las clases de objeto del juego de motos", mp_clases().has("coche") and mp_clases().has("autobús") and mp_clases().has("rival"))
+    ver("guardar", mp_escribir(m, "RAM:leds.fmap"))
+    mp_cerrar(m)
+    m = mp_leer("RAM:leds.fmap")
+    ver("al leerlo, choques a la vez otra vez (tileset de LEDs)", m != nil and m.tileset != nil and m.choques_auto)
+    if fallos == 0
+        Print "TODO BIEN"
+    end
+end

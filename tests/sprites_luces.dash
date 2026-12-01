@@ -1,0 +1,69 @@
+# Prueba sin ventana de los pinceles de luces del editor de sprites: la paleta LED (la de led_palette de Fragua),
+# el pincel de neón (centro, color y halo, sin apagar otro trazo) y el de LEDs (en la rejilla de led_grid(4, 1)),
+# y el relleno de LEDs. tests/sprites_luces.sh la ejecuta.
+
+import "../extensiones/Sprites/sprites.dash"
+
+var fallos: Int = 0
+
+func ver(paso: String, cierto: Bool)
+    if cierto
+        Print "bien: " + paso
+    else
+        Print "FALLO: " + paso
+        fallos = fallos + 1
+    end
+end
+
+Main
+    p = sp_paleta_led()
+    # (led_palette([0x40FF40, ...]): halo r * 3 / 10, encendido el color, centro r + (255 - r) * 3 / 4)
+    ver("paleta LED: 16 colores, el 0 negro", p.length == 16 and p[0] == 0)
+    ver("el verde: halo, encendido y centro", p[1] == 0x134C13 and p[2] == 0x40FF40 and p[3] == 0xCFFFCF)
+    ver("el rosa, el último", p[14] == 0xFF40E0 and p[15] == 0xFFCFF7)
+    s = sp_nuevo(false)
+    s.planos = 3
+    ver("poner la paleta LED en un BOB de 8 colores", (sp_poner_paleta_led(s) & SP_CAMBIO) != 0 and s.planos == 4 and s.paleta[5] == 0x00C8FF and s.color == 2)
+    ver("se deshace", sp_deshacer(s) and s.planos == 3 and s.paleta[5] != 0x00C8FF)
+    sp_poner_paleta_led(s)
+    h = sp_nuevo(true)
+    ver("un sprite de hardware no tiene sitio", sp_poner_paleta_led(h) == SP_TODO and h.planos == 2)
+    # neón del color cian (lápices 4, 5 y 6): el color elegido puede ser cualquiera de sus tres tonos
+    s.pincel = SP_PINCEL_NEON
+    sp_pincel_punto(s, 10, 10, 5, false)
+    ver("neón: el centro casi blanco", sp_px(s, 0, 10, 10) == 6)
+    ver("neón: el color a un paso", sp_px(s, 0, 11, 10) == 5 and sp_px(s, 0, 10, 9) == 5)
+    ver("neón: el halo a dos", sp_px(s, 0, 12, 10) == 4 and sp_px(s, 0, 11, 11) == 4 and sp_px(s, 0, 13, 10) == 0)
+    ver("neón: 13 píxeles, un paso de deshacer", sp_tocados.length == 13 and s.deshacer.length == 2)
+    sp_pincel_punto(s, 12, 10, 4, false)
+    ver("otro trazo no apaga el centro ni el color", sp_px(s, 0, 10, 10) == 6 and sp_px(s, 0, 11, 10) == 5 and sp_px(s, 0, 12, 10) == 6)
+    sp_pincel_punto(s, 0, 0, 7, false)
+    ver("en el borde del dibujo, lo que cabe (rojo: 7, 8 y 9)", sp_px(s, 0, 0, 0) == 9 and sp_px(s, 0, 1, 0) == 8 and sp_px(s, 0, 2, 0) == 7)
+    sp_pincel_punto(s, 10, 10, 0, false)
+    ver("Alt borra lo del pincel", sp_px(s, 0, 10, 10) == 0 and sp_px(s, 0, 12, 10) == 0 and sp_px(s, 0, 13, 10) == 5)
+    # LEDs verdes: un punto cada 4, desde el 2
+    s.pincel = SP_PINCEL_LED
+    sp_vaciar_fotograma(s)
+    sp_pincel_punto(s, 17, 13, 2, false)
+    ver("LED: va al punto de la rejilla más cerca (18, 14)", sp_px(s, 0, 18, 14) == 2 and sp_px(s, 0, 17, 14) == 1 and sp_px(s, 0, 18, 13) == 1 and sp_px(s, 0, 17, 13) == 0)
+    sp_pincel_punto(s, 21, 13, 2, true)
+    ver("exacto: fuera de la rejilla no pone nada", sp_px(s, 0, 22, 14) == 0)
+    # relleno de LEDs: una caja de 12 x 8 en el color 15 se llena de LEDs amarillos (11)
+    sp_vaciar_fotograma(s)
+    y = 4
+    while y < 12
+        x = 4
+        while x < 16
+            sp_poner(s, 0, x, y, 15)
+            x = x + 1
+        end
+        y = y + 1
+    end
+    sp_pincel_rellenar(s, 5, 5, 11)
+    ver("relleno de LEDs: negro entre los LEDs", sp_px(s, 0, 4, 4) == 0 and sp_px(s, 0, 15, 11) == 0)
+    ver("relleno de LEDs: uno en cada punto de la rejilla", sp_px(s, 0, 6, 6) == 11 and sp_px(s, 0, 14, 10) == 11 and sp_px(s, 0, 7, 6) == 10)
+    ver("relleno de LEDs: lo de fuera no cambia", sp_px(s, 0, 2, 2) == 0 and sp_px(s, 0, 18, 6) == 0)
+    if fallos == 0
+        Print "TODO BIEN"
+    end
+end

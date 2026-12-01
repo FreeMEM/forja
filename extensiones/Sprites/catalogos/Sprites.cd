@@ -1,4 +1,4 @@
-; Texts of /home/freemem/Projects/forja/.worktrees/remate/extensiones/Sprites/editor_sprites.dash (tools/catalogo.py)
+; Texts of /home/freemem/Projects/forja/.worktrees/mapas-moto/extensiones/Sprites/editor_sprites.dash (tools/catalogo.py)
 ;
 MSG_1 (1//)
 Sprites
@@ -174,5 +174,19 @@ MSG_145 (145//)
 sus colores, los del fichero, en la paleta de la pantalla (el 0, el transparente, es el fondo)
 MSG_146 (146//)
 Salir de Forja
+MSG_300 (300//)
+Un sprite de hardware no tiene sitio para la paleta LED (16 colores): T lo pasa a acoplado o a BOB.
+MSG_301 (301//)
+Paleta LED: el 0 negro y 5 colores con 3 tonos (halo, encendido y centro), los de led_palette de Fragua.
+MSG_302 (302//)
+Normal
+MSG_303 (303//)
+Neón
+MSG_304 (304//)
+LED
+MSG_305 (305//)
+Paleta LED
+MSG_306 (306//)
+pincel %1
 MSG_870 (870//)
 no es de ancho fijo

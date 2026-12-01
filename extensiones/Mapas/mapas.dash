@@ -21,6 +21,10 @@ const MP_CAJA = 1
 const MP_RELLENO = 2
 const MP_GOTAS = 3
 const MP_BORRAR = 4
+const MP_ELEGIR = 5            # un tramo, para copiarlo, pegarlo y repetirlo
+
+const MP_MAX_ANCHO = 1024      # lo que deja Dash (tilemap_create): de 1 a 1024 celdas por lado
+const MP_MAX_ALTO = 1024
 
 const MP_ESPEJO_H = 16384
 const MP_ESPEJO_V = 32768
@@ -43,6 +47,23 @@ struct Mapa
     choque: Int = 1       # el tipo de choque que se pinta en una capa de choques (MP_SOLIDO...)
     clase: String = ""    # la clase de los objetos que se ponen ("" hasta el primer dibujo: la primera de mp_clases)
     objeto: Int = -1      # el objeto elegido
+    sx1: Int = -1         # el tramo elegido (MP_ELEGIR): las celdas de sx1, sy1 a sx2, sy2; sx1 -1, ninguno
+    sy1: Int = 0
+    sx2: Int = 0
+    sy2: Int = 0
+    choques_auto: Bool = false   # pintar un tile pone también su choque (con un tileset de LEDs de mp_tileset_led)
+    mini_sucio: Bool = true      # el minimapa: hay que hacerlo entero
+    mini_clave: String = ""      # con qué medidas está hecho
+    mini_buf: Int = 0            # un byte (lápiz) por punto
+    mini_largo: Int = 0
+    mini_k: Int = 1              # columnas del mapa por punto
+    mini_kr: Int = 1             # filas del mapa por punto
+    mini_w: Int = 0              # puntos (0: sin minimapa)
+    mini_h: Int = 0
+    mini_e: Int = 1              # lado de un punto en la pantalla
+    mini_er: Int = 1             # y lo que se estira hacia abajo (un mapa bajo y largo: que el minimapa no sea una raya)
+    mini_c1: Int = 0             # las columnas del mapa que hay que volver a mirar (mini_c2 < mini_c1: ninguna)
+    mini_c2: Int = -1
 end
 
 # Las capas de choques (tipo 1): cada celda dice qué es para el juego. Se pintan encima con una trama de colores
@@ -52,20 +73,76 @@ const MP_SOLIDO = 1
 const MP_PLATAFORMA = 2      # se cruza desde abajo
 const MP_ESCALERA = 3
 const MP_DANO = 4
-const MP_BOB_CHOQUES = 22    # el BOB de las tramas, de los cuatro tipos (uno para todos los mapas)
+# las rampas y cuestas de Fragua (TILE_SLOPE_*, src/physics.dash): el suelo sube o baja dentro de la celda
+const MP_RAMPA_SUBE = 5         # TILE_SLOPE_UP: /
+const MP_RAMPA_BAJA = 6         # TILE_SLOPE_DOWN: \
+const MP_CUESTA_SUBE_1 = 7      # TILE_SLOPE_UP_LOW: sube de abajo a la mitad
+const MP_CUESTA_SUBE_2 = 8      # TILE_SLOPE_UP_HIGH: de la mitad arriba
+const MP_CUESTA_BAJA_1 = 9      # TILE_SLOPE_DOWN_HIGH: baja de arriba a la mitad
+const MP_CUESTA_BAJA_2 = 10     # TILE_SLOPE_DOWN_LOW: de la mitad abajo
+const MP_CHOQUES = 10           # cuántos tipos de choque hay
+const MP_BOB_CHOQUES = 22    # el BOB de las tramas, de los diez tipos (uno para todos los mapas)
 
 func mp_nombre_choque(c: Int) -> String
-    nombres = [tr(200, "Sólido"), tr(201, "Plataforma"), tr(202, "Escalera"), tr(203, "Daño")]
+    nombres = [tr(200, "Sólido"), tr(201, "Plataforma"), tr(202, "Escalera"), tr(203, "Daño"), tr(234, "Rampa /"), tr(235, "Rampa \\"), tr(236, "Cuesta / 1"), tr(237, "Cuesta / 2"), tr(238, "Cuesta \\ 1"), tr(239, "Cuesta \\ 2")]
     return nombres[c - 1]
+end
+
+# Lo alto del suelo de un tipo de choque en la columna lx de su celda, en píxeles desde abajo (como fragua_tile_h
+# de Fragua): las rampas en diagonal, las cuestas media celda (dos seguidas, una rampa suave)
+func mp_altura_choque(tipo: Int, lx: Int, ts: Int) -> Int
+    if tipo == MP_SOLIDO or tipo == MP_PLATAFORMA
+        return ts
+    elif tipo == MP_RAMPA_SUBE
+        return lx + 1
+    elif tipo == MP_RAMPA_BAJA
+        return ts - lx
+    elif tipo == MP_CUESTA_SUBE_1
+        return (lx + 1) / 2
+    elif tipo == MP_CUESTA_SUBE_2
+        return ts / 2 + (lx + 1) / 2
+    elif tipo == MP_CUESTA_BAJA_1
+        return ts - lx / 2
+    elif tipo == MP_CUESTA_BAJA_2
+        return (ts - lx) / 2
+    end
+    return 0
+end
+
+# El tipo de choque de un tile de un tileset de LEDs (mp_tileset_led: diez tiles por color, uno por tipo), con su
+# espejo: una rampa que sube, en espejo, baja
+func mp_choque_de_tile(v: Int) -> Int
+    t = v & 16383
+    if t == 0
+        return 0
+    end
+    k = (t - 1) % MP_CHOQUES + 1
+    if (v & MP_ESPEJO_H) != 0 and k >= MP_RAMPA_SUBE
+        espejos = [0, 0, 0, 0, 0, 6, 5, 10, 9, 8, 7]
+        k = espejos[k]
+    end
+    return k
 end
 
 # Las clases de objeto que ofrece el editor (el juego busca los suyos por este texto: tilemap_object_find)
 func mp_clases() -> [String]
-    return [tr(204, "jugador"), tr(205, "enemigo"), tr(206, "moneda"), tr(207, "puerta"), tr(208, "otro")]
+    return [tr(204, "jugador"), tr(205, "enemigo"), tr(206, "moneda"), tr(207, "puerta"), tr(231, "coche"), tr(232, "autobús"), tr(233, "rival"), tr(208, "otro")]
 end
 
 func mp_es_choques(m: Mapa, capa: Int) -> Bool
     return tilemap_layer_type(m.id, capa) == MP_TIPO_CHOQUES
+end
+
+# La primera capa de choques; -1 si no hay
+func mp_capa_choques(m: Mapa) -> Int
+    l = 0
+    while l < tilemap_layers(m.id)
+        if mp_es_choques(m, l)
+            return l
+        end
+        l = l + 1
+    end
+    return -1
 end
 
 # Un paso de deshacer: las celdas que cambiaron (capa, índice y valor de antes y de después), o el mapa entero
@@ -79,6 +156,17 @@ struct MpPaso
 end
 
 var mp_error: String = ""
+var _mp_colores: [Int] = []         # el lápiz que representa cada tile en el minimapa (su color más usado)
+var _mp_colores_clave: String = ""
+
+# Lo copiado (un tramo de todas las capas, con sus objetos): sirve para cualquier mapa abierto
+var _mp_clip_w: Int = 0             # 0: nada copiado
+var _mp_clip_h: Int = 0
+var _mp_clip_capas: Int = 0
+var _mp_clip: [Int] = []            # (capa * alto + y) * ancho + x
+var _mp_clip_ox: [Int] = []         # los objetos: dónde, en píxeles desde la esquina del tramo
+var _mp_clip_oy: [Int] = []
+var _mp_clip_ot: [String] = []      # clase, nombre y sprite de cada uno, seguidos
 
 # --- El mapa ---
 
@@ -130,6 +218,8 @@ end
 func mp_leer_tileset(m: Mapa, cajon: String) -> Bool
     m.tileset = nil
     m.vista_zoom = 0
+    m.mini_sucio = true
+    _mp_colores_clave = ""
     n = tilemap_tileset(m.id)
     if n == ""
         return false
@@ -164,6 +254,8 @@ func mp_leer(ruta: String) -> Mapa
     m = _mp_mapa(id)
     mp_error = ""
     mp_leer_tileset(m, mp_cajon_de(ruta))
+    # un tileset de LEDs (por su nombre) y una capa de choques: pintar un tile pone su choque
+    m.choques_auto = str_contains(str_lower(tilemap_tileset(id)), "led") and mp_capa_choques(m) >= 0
     return m
 end
 
@@ -177,6 +269,10 @@ end
 
 # Al cerrar su pestaña
 func mp_cerrar(m: Mapa)
+    if m.mini_buf != 0
+        buffer_free(m.mini_buf)
+        m.mini_buf = 0
+    end
     tilemap_free(m.id)
     bob_free(MP_BOB + 2 * m.id)
     bob_free(MP_BOB + 2 * m.id + 1)
@@ -246,6 +342,14 @@ func mp_poner(m: Mapa, capa: Int, x: Int, y: Int, v: Int) -> Bool
         _mp_paso.despues.push(v)
     end
     tilemap_set(m.id, capa, x, y, v)
+    _mp_mini_tocar(m, x, y)
+    # con un tileset de LEDs, el choque del tile va a la capa de choques
+    if m.choques_auto and not mp_es_choques(m, capa)
+        cl = mp_capa_choques(m)
+        if cl >= 0
+            mp_poner(m, cl, x, y, mp_choque_de_tile(v))
+        end
+    end
     return true
 end
 
@@ -282,6 +386,7 @@ func mp_deshacer(m: Mapa) -> Bool
     end
     p = m.deshacer.pop()
     if p.todo != ""
+        m.mini_sucio = true
         m.rehacer.push(_mp_volver_todo(m, p))
         return true
     end
@@ -289,6 +394,7 @@ func mp_deshacer(m: Mapa) -> Bool
     i = p.celdas.length - 1
     while i >= 0
         tilemap_set(m.id, p.capas[i], p.celdas[i] % w, p.celdas[i] / w, p.antes[i])
+        _mp_mini_columnas(m, p.celdas[i] % w, p.celdas[i] % w)
         i = i - 1
     end
     m.rehacer.push(p)
@@ -301,6 +407,7 @@ func mp_rehacer(m: Mapa) -> Bool
     end
     p = m.rehacer.pop()
     if p.todo != ""
+        m.mini_sucio = true
         m.deshacer.push(_mp_volver_todo(m, p))
         return true
     end
@@ -308,6 +415,7 @@ func mp_rehacer(m: Mapa) -> Bool
     i = 0
     while i < p.celdas.length
         tilemap_set(m.id, p.capas[i], p.celdas[i] % w, p.celdas[i] / w, p.despues[i])
+        _mp_mini_columnas(m, p.celdas[i] % w, p.celdas[i] % w)
         i = i + 1
     end
     m.deshacer.push(p)
@@ -393,6 +501,7 @@ end
 
 # Capas: añadir detrás de la actual, quitar la actual, subir y bajar (con su paso de deshacer)
 func mp_capa_nueva(m: Mapa) -> Bool
+    m.mini_sucio = true
     mp_apuntar_todo(m)
     n = tilemap_layer_add(m.id)
     if n < 0
@@ -408,6 +517,7 @@ func mp_capa_nueva(m: Mapa) -> Bool
 end
 
 func mp_capa_quitar(m: Mapa) -> Bool
+    m.mini_sucio = true
     mp_apuntar_todo(m)
     if not tilemap_layer_remove(m.id, m.capa)
         _mp_paso = nil
@@ -428,6 +538,7 @@ func mp_capa_mover(m: Mapa, d: Int) -> Bool
         return false
     end
     mp_apuntar_todo(m)
+    m.mini_sucio = true
     tilemap_layer_move(m.id, m.capa, a)
     m.capa = a
     mp_cerrar_paso(m)
@@ -436,6 +547,7 @@ end
 
 # La capa actual pasa de tiles a choques y al revés (con su paso de deshacer)
 func mp_capa_tipo(m: Mapa)
+    m.mini_sucio = true
     mp_apuntar_todo(m)
     t = MP_TIPO_CHOQUES
     if mp_es_choques(m, m.capa)
@@ -446,12 +558,14 @@ func mp_capa_tipo(m: Mapa)
 end
 
 func mp_capa_ver(m: Mapa, capa: Int)
+    m.mini_sucio = true
     tilemap_layer_set(m.id, capa, tilemap_layer_name(m.id, capa), tilemap_layer_type(m.id, capa), not tilemap_layer_visible(m.id, capa))
 end
 
 # Ancho y alto nuevos (lo que cabe se queda)
 func mp_tamano(m: Mapa, ancho: Int, alto: Int) -> Bool
-    if ancho < 1 or alto < 1 or ancho > 1024 or alto > 1024
+    if ancho < 1 or alto < 1 or ancho > MP_MAX_ANCHO or alto > MP_MAX_ALTO
+        mp_error = hueco(tr(240, "Un mapa mide como mucho %1 celdas por lado."), "#{MP_MAX_ANCHO}")
         return false
     end
     mp_apuntar_todo(m)
@@ -524,18 +638,660 @@ func mp_objeto_sprite(m: Mapa, ruta: String, cajon: String) -> Bool
     return true
 end
 
+# --- Tramos: elegir, copiar, cortar, pegar, repetir e insertar (para niveles largos) ---
+
+# Elige las celdas de x1, y1 a x2, y2 (en cualquier orden; lo que se sale del mapa se corta)
+func mp_elegir(m: Mapa, x1: Int, y1: Int, x2: Int, y2: Int)
+    if x2 < x1
+        t = x1
+        x1 = x2
+        x2 = t
+    end
+    if y2 < y1
+        t = y1
+        y1 = y2
+        y2 = t
+    end
+    w = tilemap_width(m.id)
+    h = tilemap_height(m.id)
+    if x1 < 0
+        x1 = 0
+    end
+    if y1 < 0
+        y1 = 0
+    end
+    if x2 >= w
+        x2 = w - 1
+    end
+    if y2 >= h
+        y2 = h - 1
+    end
+    if x1 > x2 or y1 > y2
+        m.sx1 = -1
+        return
+    end
+    m.sx1 = x1
+    m.sy1 = y1
+    m.sx2 = x2
+    m.sy2 = y2
+end
+
+func mp_hay_tramo(m: Mapa) -> Bool
+    return m.sx1 >= 0
+end
+
+func mp_hay_copia() -> Bool
+    return _mp_clip_w > 0
+end
+
+# Copia el tramo elegido: las celdas de todas las capas y los objetos que tienen la esquina dentro
+func mp_copiar(m: Mapa) -> Bool
+    if not mp_hay_tramo(m)
+        mp_error = tr(241, "Elige antes un tramo (herramienta Elegir, S): arrastra sobre el mapa.")
+        return false
+    end
+    w = m.sx2 - m.sx1 + 1
+    h = m.sy2 - m.sy1 + 1
+    capas = tilemap_layers(m.id)
+    _mp_clip = []
+    l = 0
+    while l < capas
+        y = 0
+        while y < h
+            x = 0
+            while x < w
+                _mp_clip.push(tilemap_get(m.id, l, m.sx1 + x, m.sy1 + y))
+                x = x + 1
+            end
+            y = y + 1
+        end
+        l = l + 1
+    end
+    _mp_clip_w = w
+    _mp_clip_h = h
+    _mp_clip_capas = capas
+    _mp_clip_ox = []
+    _mp_clip_oy = []
+    _mp_clip_ot = []
+    ts = tilemap_tile_size(m.id)
+    i = 0
+    while i < tilemap_objects(m.id)
+        ox = tilemap_object_x(m.id, i) - m.sx1 * ts
+        oy = tilemap_object_y(m.id, i) - m.sy1 * ts
+        if ox >= 0 and oy >= 0 and ox < w * ts and oy < h * ts
+            _mp_clip_ox.push(ox)
+            _mp_clip_oy.push(oy)
+            _mp_clip_ot.push(tilemap_object_kind(m.id, i))
+            _mp_clip_ot.push(tilemap_object_name(m.id, i))
+            _mp_clip_ot.push(tilemap_object_sprite(m.id, i))
+        end
+        i = i + 1
+    end
+    return true
+end
+
+# Vacía el tramo elegido (todas las capas y sus objetos), con su paso de deshacer
+func mp_borrar_tramo(m: Mapa) -> Bool
+    if not mp_hay_tramo(m)
+        return false
+    end
+    mp_apuntar_todo(m)
+    _mp_vaciar(m, m.sx1, m.sy1, m.sx2, m.sy2)
+    mp_cerrar_paso(m)
+    return true
+end
+
+func _mp_vaciar(m: Mapa, x1: Int, y1: Int, x2: Int, y2: Int)
+    _mp_mini_columnas(m, x1, x2)
+    l = 0
+    while l < tilemap_layers(m.id)
+        y = y1
+        while y <= y2
+            x = x1
+            while x <= x2
+                tilemap_set(m.id, l, x, y, 0)
+                x = x + 1
+            end
+            y = y + 1
+        end
+        l = l + 1
+    end
+    ts = tilemap_tile_size(m.id)
+    i = tilemap_objects(m.id) - 1
+    while i >= 0
+        cx = tilemap_object_x(m.id, i) / ts
+        cy = tilemap_object_y(m.id, i) / ts
+        if cx >= x1 and cx <= x2 and cy >= y1 and cy <= y2
+            tilemap_object_remove(m.id, i)
+        end
+        i = i - 1
+    end
+    m.objeto = -1
+end
+
+func mp_cortar(m: Mapa) -> Bool
+    return mp_copiar(m) and mp_borrar_tramo(m)
+end
+
+# Dónde se pega: en la esquina del tramo elegido, o en la última celda que se tocó, o en la esquina de la vista
+func _mp_destino(m: Mapa) -> [Int]
+    if mp_hay_tramo(m)
+        return [m.sx1, m.sy1]
+    end
+    if _mp_cx >= 0
+        return [_mp_cx, _mp_cy]
+    end
+    return [m.vx, m.vy]
+end
+
+# Pega lo copiado con su esquina en la celda x, y (lo que tapa, se va); el mapa se alarga si se sale por la derecha.
+# Con insertar, antes corre a la derecha todo lo que hay desde la columna x: el nivel crece en medio. Queda elegido
+func mp_pegar_en(m: Mapa, x: Int, y: Int, insertar: Bool) -> Bool
+    if not mp_hay_copia()
+        mp_error = tr(242, "No hay nada copiado: elige un tramo y cópialo (Amiga-C).")
+        return false
+    end
+    w = tilemap_width(m.id)
+    h = tilemap_height(m.id)
+    nuevo = w
+    if insertar
+        nuevo = w + _mp_clip_w
+    elif x + _mp_clip_w > w
+        nuevo = x + _mp_clip_w
+    end
+    if nuevo > MP_MAX_ANCHO
+        if insertar or x >= MP_MAX_ANCHO
+            mp_error = hueco(tr(240, "Un mapa mide como mucho %1 celdas por lado."), "#{MP_MAX_ANCHO}")
+            return false
+        end
+        nuevo = MP_MAX_ANCHO
+    end
+    mp_apuntar_todo(m)
+    if nuevo != w and not tilemap_resize(m.id, nuevo, h)
+        _mp_paso = nil
+        mp_error = tr(151, "No hay memoria para el mapa.")
+        return false
+    end
+    ts = tilemap_tile_size(m.id)
+    _mp_mini_columnas(m, x, x + _mp_clip_w - 1)
+    if insertar
+        _mp_mini_columnas(m, x, nuevo - 1)
+        # (de derecha a izquierda: cada columna, _mp_clip_w más allá)
+        l = 0
+        while l < tilemap_layers(m.id)
+            fy = 0
+            while fy < h
+                cx = nuevo - 1
+                while cx >= x + _mp_clip_w
+                    tilemap_set(m.id, l, cx, fy, tilemap_get(m.id, l, cx - _mp_clip_w, fy))
+                    cx = cx - 1
+                end
+                fy = fy + 1
+            end
+            l = l + 1
+        end
+        i = 0
+        while i < tilemap_objects(m.id)
+            if tilemap_object_x(m.id, i) >= x * ts
+                tilemap_object_move(m.id, i, tilemap_object_x(m.id, i) + _mp_clip_w * ts, tilemap_object_y(m.id, i))
+            end
+            i = i + 1
+        end
+    end
+    _mp_vaciar(m, x, y, x + _mp_clip_w - 1, y + _mp_clip_h - 1)
+    l = 0
+    while l < _mp_clip_capas and l < tilemap_layers(m.id)
+        fy = 0
+        while fy < _mp_clip_h
+            cx = 0
+            while cx < _mp_clip_w
+                tilemap_set(m.id, l, x + cx, y + fy, _mp_clip[(l * _mp_clip_h + fy) * _mp_clip_w + cx])
+                cx = cx + 1
+            end
+            fy = fy + 1
+        end
+        l = l + 1
+    end
+    i = 0
+    while i < _mp_clip_ox.length
+        ox = x * ts + _mp_clip_ox[i]
+        oy = y * ts + _mp_clip_oy[i]
+        if ox < nuevo * ts and oy < h * ts
+            o = tilemap_object_add(m.id, ox, oy, _mp_clip_ot[i * 3])
+            if o >= 0
+                tilemap_object_set(m.id, o, _mp_clip_ot[i * 3], _mp_clip_ot[i * 3 + 1], _mp_clip_ot[i * 3 + 2])
+            end
+        end
+        i = i + 1
+    end
+    mp_cerrar_paso(m)
+    mp_elegir(m, x, y, x + _mp_clip_w - 1, y + _mp_clip_h - 1)
+    return true
+end
+
+func mp_pegar(m: Mapa, insertar: Bool) -> Bool
+    d = _mp_destino(m)
+    return mp_pegar_en(m, d[0], d[1], insertar)
+end
+
+# Repite lo copiado justo a la derecha del tramo elegido (si no se ha copiado nada, copia antes el tramo): cada vez,
+# una copia más del trozo de nivel
+func mp_repetir(m: Mapa) -> Bool
+    if not mp_hay_tramo(m)
+        mp_error = tr(241, "Elige antes un tramo (herramienta Elegir, S): arrastra sobre el mapa.")
+        return false
+    end
+    if not mp_hay_copia() and not mp_copiar(m)
+        return false
+    end
+    return mp_pegar_en(m, m.sx2 + 1, m.sy1, false)
+end
+
+# Que el tramo elegido se vea (tras repetir o pegar lejos)
+func mp_ver_tramo(m: Mapa)
+    if not mp_hay_tramo(m) or _mp_cols == 0
+        return
+    end
+    if m.sx2 >= m.vx + _mp_cols
+        m.vx = m.sx2 - _mp_cols + 2
+    end
+    if m.sx1 < m.vx
+        m.vx = m.sx1
+    end
+    if m.sy2 >= m.vy + _mp_filas
+        m.vy = m.sy2 - _mp_filas + 1
+    end
+    if m.sy1 < m.vy
+        m.vy = m.sy1
+    end
+    _mp_ajustar_vista(m)
+end
+
+# --- Un tileset de LEDs ---
+# Un IFF de tiles de LEDs sobre negro, con la paleta LED (sp_paleta_led: la de led_palette de Fragua): diez tiles por
+# color LED, uno por tipo de choque (el tile 1 sólido, el 5 rampa que sube...; el 11, otra vez sólido, en el
+# segundo color). Las formas, en LEDs como led_tile de Fragua. Pintar con ellos pone el choque (choques_auto).
+
+func _mp_led_en(tipo: Int, x: Int, y: Int, ts: Int) -> Bool
+    if tipo == MP_PLATAFORMA
+        return y < ts / 2
+    elif tipo == MP_ESCALERA
+        return x == SP_LED_PASO / 2 or x >= ts - SP_LED_PASO or y % (2 * SP_LED_PASO) == SP_LED_PASO / 2
+    elif tipo == MP_DANO
+        return (x / SP_LED_PASO + y / SP_LED_PASO) % 2 == 0
+    end
+    return ts - y <= mp_altura_choque(tipo, x, ts)
+end
+
+func _mp_halo(px: [Int], ts: Int, x: Int, y: Int, halo: Int)
+    if x >= 0 and y >= 0 and x < ts and y < ts and px[y * ts + x] == 0
+        px[y * ts + x] = halo
+    end
+end
+
+func _mp_led_tile(ts: Int, tipo: Int, c: Int) -> [Int]
+    px = sp_vacio(ts, ts)
+    halo = 1 + c * 3
+    yy = SP_LED_PASO / 2
+    while yy < ts
+        xx = SP_LED_PASO / 2
+        while xx < ts
+            if _mp_led_en(tipo, xx, yy, ts)
+                px[yy * ts + xx] = halo + 1
+                _mp_halo(px, ts, xx - 1, yy, halo)
+                _mp_halo(px, ts, xx + 1, yy, halo)
+                _mp_halo(px, ts, xx, yy - 1, halo)
+                _mp_halo(px, ts, xx, yy + 1, halo)
+            end
+            xx = xx + SP_LED_PASO
+        end
+        yy = yy + SP_LED_PASO
+    end
+    return px
+end
+
+# Escribe el tileset en ruta y lo pone al mapa; si no tiene capa de choques, le añade una ("choques"), y desde ahora
+# pintar un tile pone su choque
+func mp_tileset_led(m: Mapa, ruta: String, cajon: String) -> Bool
+    ts = tilemap_tile_size(m.id)
+    s = sp_nuevo(false)
+    s.ancho = ts
+    s.alto = ts
+    s.planos = 4
+    led = sp_paleta_led()
+    i = 0
+    while i < led.length
+        s.paleta[i] = led[i]
+        i = i + 1
+    end
+    var fotos: [[Int]] = []
+    c = 0
+    while c < SP_LED_COLORES.length
+        k = 1
+        while k <= MP_CHOQUES
+            fotos.push(_mp_led_tile(ts, k, c))
+            k = k + 1
+        end
+        c = c + 1
+    end
+    s.fotos = fotos
+    if not sp_escribir(s, ruta)
+        mp_error = sp_error
+        return false
+    end
+    tilemap_set_tileset(m.id, ruta)
+    mp_tileset_relativo(m, cajon)
+    if not mp_leer_tileset(m, cajon)
+        return false
+    end
+    if mp_capa_choques(m) < 0
+        mp_apuntar_todo(m)
+        n = tilemap_layer_add(m.id)
+        if n >= 0
+            # (oculta: los tiles de LEDs ya enseñan la forma de cada choque; la página Capas la enseña)
+            tilemap_layer_set(m.id, n, tr(243, "choques"), MP_TIPO_CHOQUES, false)
+            mp_cerrar_paso(m)
+        else
+            _mp_paso = nil
+        end
+    end
+    m.choques_auto = mp_capa_choques(m) >= 0
+    if m.tile < 1 or m.tile > mp_tiles(m)
+        m.tile = 1
+    end
+    return true
+end
+
+# --- El minimapa: el mapa entero en una tira, para ir rápido de un sitio a otro en un nivel largo ---
+
+# El lápiz de cada tile en el minimapa: su color más usado (en una paleta LED, el encendido, no el halo)
+func _mp_preparar_colores(m: Mapa)
+    clave = "#{m.id} #{mp_tiles(m)} #{m.vista_pens}"
+    for p in _mp_pens
+        clave = clave + ",#{p}"
+    end
+    if clave == _mp_colores_clave
+        return
+    end
+    _mp_colores_clave = clave
+    antes = _mp_colores
+    _mp_colores = []
+    if m.tileset == nil
+        m.mini_sucio = true
+        return
+    end
+    led = sp_paleta_led()
+    es_led = sp_colores(m.tileset) >= 16
+    i = 0
+    while es_led and i < 16
+        if m.tileset.paleta[i] != led[i]
+            es_led = false
+        end
+        i = i + 1
+    end
+    n = sp_colores(m.tileset)
+    for px in m.tileset.fotos
+        var cuenta: [Int] = []
+        i = 0
+        while i < n
+            cuenta.push(0)
+            i = i + 1
+        end
+        for c in px
+            if c != 0
+                k = c
+                if es_led and c <= 15 and (c - 1) % 3 == 0
+                    k = c + 1
+                end
+                cuenta[k] = cuenta[k] + 1
+            end
+        end
+        mejor = 0
+        i = 1
+        while i < n
+            if cuenta[i] > cuenta[mejor]
+                mejor = i
+            end
+            i = i + 1
+        end
+        if mejor == 0 or mejor >= _mp_pens.length
+            _mp_colores.push(tema.tenue)
+        else
+            _mp_colores.push(_mp_pens[mejor])
+        end
+    end
+    # (otro mapa con los mismos colores, al cambiar de pestaña: el minimapa no se rehace)
+    if antes.length != _mp_colores.length
+        m.mini_sucio = true
+        return
+    end
+    i = 0
+    while i < antes.length
+        if antes[i] != _mp_colores[i]
+            m.mini_sucio = true
+            return
+        end
+        i = i + 1
+    end
+end
+
+# El lápiz de un punto del minimapa: lo de la capa de tiles más de delante que tenga algo; si no hay tiles, el
+# choque; si nada, el fondo
+func _mp_mini_punto(m: Mapa, px: Int, py: Int) -> Int
+    x0 = px * m.mini_k
+    y0 = py * m.mini_kr
+    x1 = x0 + m.mini_k
+    y1 = y0 + m.mini_kr
+    if x1 > tilemap_width(m.id)
+        x1 = tilemap_width(m.id)
+    end
+    if y1 > tilemap_height(m.id)
+        y1 = tilemap_height(m.id)
+    end
+    choque = 0
+    l = tilemap_layers(m.id) - 1
+    while l >= 0
+        if tilemap_layer_visible(m.id, l)
+            ch = mp_es_choques(m, l)
+            y = y0
+            while y < y1
+                x = x0
+                while x < x1
+                    v = tilemap_get(m.id, l, x, y)
+                    if v != 0
+                        if not ch
+                            t = (v & 16383) - 1
+                            if t >= 0 and t < _mp_colores.length
+                                return _mp_colores[t]
+                            end
+                            return tema.tenue
+                        end
+                        if choque == 0
+                            choque = v
+                        end
+                    end
+                    x = x + 1
+                end
+                y = y + 1
+            end
+        end
+        l = l - 1
+    end
+    if choque > 0 and choque <= _mp_pens_choques.length
+        return _mp_pens_choques[choque - 1]
+    end
+    return tema.fondo_linea
+end
+
+# Las medidas del minimapa para ancho_px píxeles: cuántas columnas y filas van en cada punto, y su lado; lo rehace
+# si cambiaron o si el mapa cambió de golpe
+func _mp_mini_preparar(m: Mapa, ancho_px: Int)
+    w = tilemap_width(m.id)
+    h = tilemap_height(m.id)
+    k = (w + ancho_px - 1) / ancho_px
+    e = 1
+    if k <= 1
+        k = 1
+        e = ancho_px / w
+        if e > 4
+            e = 4
+        end
+        if e < 1
+            e = 1
+        end
+    end
+    kr = 1
+    while ((h + kr - 1) / kr) * e > 32
+        kr = kr + 1
+    end
+    mw = (w + k - 1) / k
+    mh = (h + kr - 1) / kr
+    er = 1
+    while er < 4 and mh * e * (er + 1) <= 28
+        er = er + 1
+    end
+    clave = "#{w} #{h} #{k} #{kr} #{e} #{er} #{tilemap_layers(m.id)} #{tema.fondo_linea}"
+    if clave != m.mini_clave
+        m.mini_clave = clave
+        m.mini_sucio = true
+    end
+    m.mini_k = k
+    m.mini_kr = kr
+    m.mini_w = mw
+    m.mini_h = mh
+    m.mini_e = e
+    m.mini_er = er
+    if mw * mh * er > m.mini_largo
+        if m.mini_buf != 0
+            buffer_free(m.mini_buf)
+        end
+        m.mini_buf = buffer_alloc(mw * mh * er)
+        m.mini_largo = mw * mh * er
+        m.mini_sucio = true
+    end
+    if m.mini_sucio and m.mini_buf != 0
+        _mp_mini_todo(m)
+        m.mini_sucio = false
+        m.mini_c2 = -1
+    elif m.mini_c2 >= m.mini_c1 and m.mini_buf != 0
+        # (solo las columnas que cambiaron)
+        px = m.mini_c1 / k
+        while px <= m.mini_c2 / k and px < mw
+            py = 0
+            while py < mh
+                _mp_mini_poner(m, px, py, _mp_mini_punto(m, px, py))
+                py = py + 1
+            end
+            px = px + 1
+        end
+        m.mini_c2 = -1
+    end
+end
+
+# Las columnas x1 a x2 del mapa cambiaron: sus puntos se vuelven a mirar en el próximo dibujo
+func _mp_mini_columnas(m: Mapa, x1: Int, x2: Int)
+    if m.mini_c2 < m.mini_c1
+        m.mini_c1 = x1
+        m.mini_c2 = x2
+        return
+    end
+    if x1 < m.mini_c1
+        m.mini_c1 = x1
+    end
+    if x2 > m.mini_c2
+        m.mini_c2 = x2
+    end
+end
+
+# El minimapa entero: el fondo y, capa a capa, cada celda llena pone su punto; primero las de choques y luego las de
+# tiles de atrás adelante, así queda lo de más delante (una pasada por celda: en un A1200, lo que cuesta es leerlas)
+func _mp_mini_todo(m: Mapa)
+    buffer_fill(m.mini_buf, 0, m.mini_w * m.mini_h * m.mini_er, tema.fondo_linea)
+    w = tilemap_width(m.id)
+    h = tilemap_height(m.id)
+    k = m.mini_k
+    kr = m.mini_kr
+    vuelta = 0
+    while vuelta < 2
+        l = 0
+        while l < tilemap_layers(m.id)
+            ch = mp_es_choques(m, l)
+            if tilemap_layer_visible(m.id, l) and ch == (vuelta == 0)
+                y = 0
+                while y < h
+                    py = y / kr
+                    x = 0
+                    while x < w
+                        v = tilemap_get(m.id, l, x, y)
+                        if v != 0
+                            pen = tema.tenue
+                            if ch
+                                if v <= _mp_pens_choques.length
+                                    pen = _mp_pens_choques[v - 1]
+                                end
+                            else
+                                t = (v & 16383) - 1
+                                if t >= 0 and t < _mp_colores.length
+                                    pen = _mp_colores[t]
+                                end
+                            end
+                            _mp_mini_poner(m, x / k, py, pen)
+                        end
+                        x = x + 1
+                    end
+                    y = y + 1
+                end
+            end
+            l = l + 1
+        end
+        vuelta = vuelta + 1
+    end
+end
+
+# Un punto del minimapa en su buffer (mini_er filas)
+func _mp_mini_poner(m: Mapa, px: Int, py: Int, pen: Int)
+    r = 0
+    while r < m.mini_er
+        buffer_set_byte(m.mini_buf, (py * m.mini_er + r) * m.mini_w + px, pen)
+        r = r + 1
+    end
+end
+
+# Una celda cambió: su punto del minimapa
+func _mp_mini_tocar(m: Mapa, x: Int, y: Int)
+    if m.mini_sucio or m.mini_w == 0 or m.mini_buf == 0
+        return
+    end
+    px = x / m.mini_k
+    py = y / m.mini_kr
+    if px < m.mini_w and py < m.mini_h
+        _mp_mini_poner(m, px, py, _mp_mini_punto(m, px, py))
+    end
+end
+
 # --- Para las pruebas ---
 
 # "ancho alto tile capas capa tile_elegido espejo herramienta zoom vx vy tiles deshacer rehacer página tipo_capa
-# choque objetos objeto_elegido", y una línea por fila de la capa que se edita, con las celdas separadas por comas
+# choque objetos objeto_elegido primera_columna sx1 sy1 sx2 sy2 choques_auto copia_ancho copia_alto", y una línea
+# por fila de la capa que se edita, con las celdas separadas por comas: todas, o 128 desde la vista si hay más
 func mp_sonda(m: Mapa) -> String
+    x0 = 0
+    x1 = tilemap_width(m.id)
+    if x1 > 128
+        x0 = m.vx
+        x1 = x0 + 128
+        if x1 > tilemap_width(m.id)
+            x1 = tilemap_width(m.id)
+        end
+    end
     t = "#{tilemap_width(m.id)} #{tilemap_height(m.id)} #{tilemap_tile_size(m.id)} #{tilemap_layers(m.id)} #{m.capa} #{m.tile} #{m.espejo} #{m.herramienta} #{m.zoom} #{m.vx} #{m.vy} #{mp_tiles(m)} #{m.deshacer.length} #{m.rehacer.length} #{mp_pagina} #{tilemap_layer_type(m.id, m.capa)} #{m.choque} #{tilemap_objects(m.id)} #{m.objeto}"
+    t = t + " #{x0} #{m.sx1} #{m.sy1} #{m.sx2} #{m.sy2} #{m.choques_auto} #{_mp_clip_w} #{_mp_clip_h}"
     y = 0
     while y < tilemap_height(m.id)
         f = ""
-        x = 0
-        while x < tilemap_width(m.id)
-            if x > 0
+        x = x0
+        while x < x1
+            if x > x0
                 f = f + ","
             end
             f = f + "#{tilemap_get(m.id, m.capa, x, y)}"
@@ -555,6 +1311,13 @@ const MP_A_TILE = 1000          # + el número del tile (1 el primero)
 const MP_A_HERR = 3000          # + la herramienta
 const MP_A_ESPEJO_H = 3100
 const MP_A_ESPEJO_V = 3101
+const MP_A_AUTO = 3102          # pintar un tile pone su choque
+const MP_A_COPIAR = 3110        # los botones del tramo (con la herramienta Elegir)
+const MP_A_CORTAR = 3111
+const MP_A_PEGAR = 3112
+const MP_A_REPETIR = 3113
+const MP_A_INSERTAR = 3114
+const MP_A_VACIAR = 3115
 const MP_A_ANCHO_MENOS = 4000
 const MP_A_ANCHO_MAS = 4001
 const MP_A_ALTO_MENOS = 4002
@@ -564,6 +1327,8 @@ const MP_A_ZOOM_MAS = 4005
 const MP_A_REJILLA = 4006
 const MP_A_TILESET = 4007       # elegir el tileset: lo hace main.dash, con la petición de ficheros
 const MP_A_CODIGO = 4008
+const MP_A_ANCHO_X2 = 4009      # el doble de ancho
+const MP_A_TILESET_LED = 4010   # hacer un tileset de LEDs: lo hace main.dash, con la petición de ficheros
 const MP_A_PAGINA = 5000        # + la página
 const MP_A_CAPA = 6000          # + la capa: elegirla
 const MP_A_CAPA_VER = 6100      # + la capa: verla u ocultarla
@@ -775,6 +1540,15 @@ var _mp_pens_choques: [Int] = []
 func _mp_preparar_choques(m: Mapa)
     if _mp_pens_choques.length == 0
         _mp_pens_choques = [color_pen(230, 60, 50), color_pen(240, 200, 40), color_pen(60, 200, 80), color_pen(220, 60, 220)]
+        # las rampas, naranja; las cuestas, azul claro
+        rampa = color_pen(255, 140, 20)
+        cuesta = color_pen(60, 200, 240)
+        _mp_pens_choques.push(rampa)
+        _mp_pens_choques.push(rampa)
+        _mp_pens_choques.push(cuesta)
+        _mp_pens_choques.push(cuesta)
+        _mp_pens_choques.push(cuesta)
+        _mp_pens_choques.push(cuesta)
     end
     ts = tilemap_tile_size(m.id)
     clave = "#{ts} #{m.zoom}"
@@ -786,7 +1560,7 @@ func _mp_preparar_choques(m: Mapa)
         planos = 8
     end
     bob_free(MP_BOB_CHOQUES)
-    if not bob_create(MP_BOB_CHOQUES, 4 * ts * m.zoom, ts * m.zoom, planos)
+    if not bob_create(MP_BOB_CHOQUES, MP_CHOQUES * ts * m.zoom, ts * m.zoom, planos)
         return
     end
     n = ts * ts
@@ -799,12 +1573,22 @@ func _mp_preparar_choques(m: Mapa)
     end
     bitmap_draw_to(MP_BOB_CHOQUES)
     t = 0
-    while t < 4
+    while t < MP_CHOQUES
         i = 0
         while i < n
             c = 0
-            if ((i % ts) % 2 == 0 and (i / ts) % 2 == 0) or i % ts == 0 or i / ts == 0
-                c = _mp_pens_choques[t]
+            lx = i % ts
+            ly = i / ts
+            if t < 4
+                if (lx % 2 == 0 and ly % 2 == 0) or lx == 0 or ly == 0
+                    c = _mp_pens_choques[t]
+                end
+            else
+                # las rampas y cuestas: su forma (el borde de arriba entero y una trama dentro)
+                alto = mp_altura_choque(t + 1, lx, ts)
+                if ts - ly == alto or (ts - ly < alto and lx % 2 == 0 and ly % 2 == 0)
+                    c = _mp_pens_choques[t]
+                end
             end
             buffer_set_byte(_mp_buf, i, c)
             i = i + 1
@@ -983,6 +1767,75 @@ func _mp_pintar_sin_tileset(m: Mapa, l: Int, c0: Int, f0: Int, cols: Int, filas:
     end
 end
 
+var _mp_mini_alto: Int = 0      # lo que mide el minimapa en la pantalla (0: no hay) y su esquina
+var _mp_mini_x: Int = 0
+var _mp_mini_y: Int = 0
+var _mp_mini_arrastre: Bool = false
+
+# El minimapa, con un marco donde está la vista y un punto por objeto
+func _mp_dibujar_mini(m: Mapa)
+    e = m.mini_e
+    ey = e * m.mini_er
+    x = _mp_mini_x
+    y = _mp_mini_y
+    if m.mini_buf != 0
+        gfx_pens_draw(m.mini_buf, m.mini_w, m.mini_h * m.mini_er, x, y, e)
+    end
+    ts = tilemap_tile_size(m.id)
+    gfx_pen(tema.acento)
+    i = 0
+    while i < tilemap_objects(m.id)
+        ox = x + (tilemap_object_x(m.id, i) / ts / m.mini_k) * e
+        oy = y + (tilemap_object_y(m.id, i) / ts / m.mini_kr) * ey
+        gfx_rect(ox, oy, ox + e - 1, oy + ey - 1)
+        i = i + 1
+    end
+    if mp_hay_tramo(m)
+        gfx_pen(tema.tenue)
+        _mp_marco(x + (m.sx1 / m.mini_k) * e, y + (m.sy1 / m.mini_kr) * ey, x + (m.sx2 / m.mini_k + 1) * e - 1, y + (m.sy2 / m.mini_kr + 1) * ey - 1)
+    end
+    gfx_pen(tema.cursor)
+    ax = x + (m.vx / m.mini_k) * e
+    ay = y + (m.vy / m.mini_kr) * ey
+    bx = x + ((m.vx + _mp_cols - 1) / m.mini_k + 1) * e - 1
+    by = y + ((m.vy + _mp_filas - 1) / m.mini_kr + 1) * ey - 1
+    _mp_marco(ax - 1, ay - 1, bx + 1, by + 1)
+end
+
+func _mp_marco(ax: Int, ay: Int, bx: Int, by: Int)
+    gfx_rect(ax, ay, bx, ay)
+    gfx_rect(ax, by, bx, by)
+    gfx_rect(ax, ay, ax, by)
+    gfx_rect(bx, ay, bx, by)
+end
+
+# Un clic o un arrastre en el minimapa (ax, ay en la ventana): la vista va ahí, centrada. false si no es en él
+func _mp_mini_ir(m: Mapa, ax: Int, ay: Int, siempre: Bool) -> Bool
+    if _mp_mini_alto == 0
+        return false
+    end
+    e = m.mini_e
+    dx = ax - _mp_mini_x
+    dy = ay - _mp_mini_y
+    ey = e * m.mini_er
+    if not siempre and (dx < -1 or dy < -1 or dx > m.mini_w * e or dy > m.mini_h * ey)
+        return false
+    end
+    m.vx = (dx / e) * m.mini_k + m.mini_k / 2 - _mp_cols / 2
+    m.vy = (dy / ey) * m.mini_kr + m.mini_kr / 2 - _mp_filas / 2
+    _mp_ajustar_vista(m)
+    return true
+end
+
+# Para las pruebas: "x y ancho alto columnas_por_punto filas_por_punto lado" del minimapa, desde la esquina de la
+# zona ("" si no hay)
+func mp_geometria_mini(m: Mapa) -> String
+    if _mp_mini_alto == 0
+        return ""
+    end
+    return "#{_mp_mini_x - _mp_zx} #{_mp_mini_y - _mp_zy} #{m.mini_w * m.mini_e} #{_mp_mini_alto} #{m.mini_k} #{m.mini_kr} #{m.mini_e}"
+end
+
 # La caja que se arrastra, como un marco
 var _mp_figura: Bool = false
 var _mp_ix: Int = 0
@@ -990,6 +1843,31 @@ var _mp_iy: Int = 0
 
 func _mp_dibujar_vista(m: Mapa)
     _mp_pintar_celdas(m, 0, 0, _mp_cols, _mp_filas)
+    if mp_hay_tramo(m) and not _mp_figura
+        lado = mp_lado(m)
+        ax = _mp_gx + (m.sx1 - m.vx) * lado
+        ay = _mp_gy + (m.sy1 - m.vy) * lado
+        bx = _mp_gx + (m.sx2 - m.vx + 1) * lado - 1
+        by = _mp_gy + (m.sy2 - m.vy + 1) * lado - 1
+        # (cortado a la vista)
+        fx = _mp_gx + _mp_cols * lado - 1
+        fy = _mp_gy + _mp_filas * lado - 1
+        if ax <= fx and ay <= fy and bx >= _mp_gx and by >= _mp_gy
+            gfx_pen(tema.cursor)
+            if ay >= _mp_gy
+                gfx_rect(_mp_max(ax, _mp_gx), ay, _mp_min(bx, fx), ay + 1)
+            end
+            if by <= fy
+                gfx_rect(_mp_max(ax, _mp_gx), by - 1, _mp_min(bx, fx), by)
+            end
+            if ax >= _mp_gx
+                gfx_rect(ax, _mp_max(ay, _mp_gy), ax + 1, _mp_min(by, fy))
+            end
+            if bx <= fx
+                gfx_rect(bx - 1, _mp_max(ay, _mp_gy), bx, _mp_min(by, fy))
+            end
+        end
+    end
     if _mp_figura
         lado = mp_lado(m)
         x1 = _mp_ix
@@ -1016,6 +1894,20 @@ func _mp_dibujar_vista(m: Mapa)
     end
 end
 
+func _mp_max(a: Int, b: Int) -> Int
+    if a > b
+        return a
+    end
+    return b
+end
+
+func _mp_min(a: Int, b: Int) -> Int
+    if a < b
+        return a
+    end
+    return b
+end
+
 # Solo una celda (al pintar con el lápiz): x, y, ancho y alto de su zona, desde la esquina de la zona
 var mp_tocados: [Int] = []      # las celdas (y * ancho + x) que cambió el último evento
 var mp_celda_sola: Int = -1     # con mui_canvas_update: dibujar solo esta celda
@@ -1036,7 +1928,7 @@ func mp_dibujar_celda(m: Mapa, i: Int)
 end
 
 func mp_nombre_herramienta(h: Int) -> String
-    nombres = [tr(160, "Lápiz"), tr(161, "Caja"), tr(162, "Relleno"), tr(163, "Gotas"), tr(164, "Borrar")]
+    nombres = [tr(160, "Lápiz"), tr(161, "Caja"), tr(162, "Relleno"), tr(163, "Gotas"), tr(164, "Borrar"), tr(230, "Elegir")]
     return nombres[h]
 end
 
@@ -1090,11 +1982,12 @@ end
 
 # Herramientas, espejos y el tileset para elegir el tile
 func _mp_dibujar_tiles(m: Mapa, x: Int, y: Int, ancho: Int, alto: Int)
+    y0 = y
     usar_panel(0)
     bw = (ancho - 4) / 3
     bh = font_height() + 4
     h = 0
-    while h < 5
+    while h < 6
         bx = x + (h % 3) * (bw + 2)
         by = y + (h / 3) * (bh + 2)
         _mp_boton_texto(bx, by, bx + bw - 1, by + bh - 1, mp_nombre_herramienta(h), h == m.herramienta, MP_A_HERR + h)
@@ -1102,21 +1995,50 @@ func _mp_dibujar_tiles(m: Mapa, x: Int, y: Int, ancho: Int, alto: Int)
     end
     y = y + 2 * (bh + 2) + 2
     bw2 = (ancho - 2) / 2
-    _mp_boton_texto(x, y, x + bw2 - 1, y + bh - 1, tr(168, "Espejo H"), (m.espejo & MP_ESPEJO_H) != 0, MP_A_ESPEJO_H)
-    _mp_boton_texto(x + bw2 + 2, y, x + ancho - 1, y + bh - 1, tr(169, "Espejo V"), (m.espejo & MP_ESPEJO_V) != 0, MP_A_ESPEJO_V)
-    y = y + bh + 6
+    if m.herramienta == MP_ELEGIR
+        # lo que se hace con el tramo elegido
+        nombres = [tr(244, "Copiar"), tr(245, "Cortar"), tr(246, "Pegar"), tr(247, "Repetir >"), tr(248, "Insertar"), tr(249, "Vaciar")]
+        i = 0
+        while i < 6
+            bx = x + (i % 2) * (bw2 + 2)
+            _mp_boton_texto(bx, y, bx + bw2 - 1, y + bh - 1, nombres[i], false, MP_A_COPIAR + i)
+            if i % 2 == 1
+                y = y + bh + 2
+            end
+            i = i + 1
+        end
+        gfx_pen(tema.tenue)
+        t = tr(250, "Arrastra para elegir")
+        if mp_hay_tramo(m)
+            t = hueco(tr(251, "Tramo de %1"), "#{m.sx2 - m.sx1 + 1} x #{m.sy2 - m.sy1 + 1}")
+        end
+        if mp_hay_copia()
+            t = t + ", " + hueco(tr(252, "copia %1"), "#{_mp_clip_w} x #{_mp_clip_h}")
+        end
+        gfx_text_at(x, y + 1 + font_baseline(), t)
+        y = y + font_height() + 6
+    else
+        _mp_boton_texto(x, y, x + bw2 - 1, y + bh - 1, tr(168, "Espejo H"), (m.espejo & MP_ESPEJO_H) != 0, MP_A_ESPEJO_H)
+        _mp_boton_texto(x + bw2 + 2, y, x + ancho - 1, y + bh - 1, tr(169, "Espejo V"), (m.espejo & MP_ESPEJO_V) != 0, MP_A_ESPEJO_V)
+        y = y + bh + 2
+    end
+    if not mp_es_choques(m, m.capa) and mp_capa_choques(m) >= 0
+        _mp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(253, "Choques a la vez"), m.choques_auto, MP_A_AUTO)
+        y = y + bh + 2
+    end
+    y = y + 4
     if mp_es_choques(m, m.capa)
         y = _mp_titulo(x, y, tr(210, "CHOQUES"))
         usar_panel(0)
         c = 1
-        while c <= 4
-            _mp_boton_texto(x + bh + 2, y, x + ancho - 1, y + bh - 1, mp_nombre_choque(c), c == m.choque, MP_A_CHOQUE + c)
-            if _mp_pens_choques.length == 4
-                gfx_pen(_mp_pens_choques[c - 1])
-                gfx_rect(x, y, x + bh - 1, y + bh - 1)
+        while c <= MP_CHOQUES
+            bx = x + ((c - 1) % 2) * (bw2 + 2)
+            _mp_boton_texto(bx + bh + 1, y, bx + bw2 - 1, y + bh - 1, mp_nombre_choque(c), c == m.choque, MP_A_CHOQUE + c)
+            _mp_icono_choque(bx, y, bh, c)
+            _mp_boton(bx, y, bx + bh - 1, y + bh - 1, MP_A_CHOQUE + c)
+            if c % 2 == 0
+                y = y + bh + 2
             end
-            _mp_boton(x, y, x + bh - 1, y + bh - 1, MP_A_CHOQUE + c)
-            y = y + bh + 2
             c = c + 1
         end
         return
@@ -1129,20 +2051,34 @@ func _mp_dibujar_tiles(m: Mapa, x: Int, y: Int, ancho: Int, alto: Int)
         return
     end
     ts = tilemap_tile_size(m.id)
+    n = mp_tiles(m)
+    alto = alto - (y - y0)
+    # al doble si caben todos; si no, a tamaño real, y desde la fila del elegido si no se ve (la coma y el punto)
     e = 1
     if (ts * 2 + 2) * 4 <= ancho
         e = 2
+        por_fila = ancho / (ts * 2 + 2)
+        if ((n + por_fila - 1) / por_fila) * (ts * 2 + 2) > alto
+            e = 1
+        end
     end
     paso = ts * e + 2
     por_fila = ancho / paso
     if por_fila < 1
         por_fila = 1
     end
-    n = mp_tiles(m)
-    i = 0
+    filas_vis = alto / paso
+    if filas_vis < 1
+        filas_vis = 1
+    end
+    desde = 0
+    if m.tile > 0 and (m.tile - 1) / por_fila >= filas_vis
+        desde = ((m.tile - 1) / por_fila - filas_vis + 1) * por_fila
+    end
+    i = desde
     while i < n
-        tx = x + (i % por_fila) * paso
-        ty = y + (i / por_fila) * paso
+        tx = x + ((i - desde) % por_fila) * paso
+        ty = y + ((i - desde) / por_fila) * paso
         if ty + paso > y + alto
             return
         end
@@ -1154,6 +2090,27 @@ func _mp_dibujar_tiles(m: Mapa, x: Int, y: Int, ancho: Int, alto: Int)
         gfx_pens_draw(_mp_buf, ts, ts, tx, ty, e)
         _mp_boton(tx, ty, tx + ts * e - 1, ty + ts * e - 1, MP_A_TILE + i + 1)
         i = i + 1
+    end
+end
+
+# El cuadrito de un tipo de choque en el panel: su color con su forma (lado l)
+func _mp_icono_choque(x: Int, y: Int, l: Int, c: Int)
+    gfx_pen(tema.fondo_linea)
+    gfx_rect(x, y, x + l - 1, y + l - 1)
+    if _mp_pens_choques.length < c
+        return
+    end
+    gfx_pen(_mp_pens_choques[c - 1])
+    lx = 0
+    while lx < l
+        a = mp_altura_choque(c, lx, l)
+        if c <= MP_DANO
+            a = l
+        end
+        if a > 0
+            gfx_rect(x + lx, y + l - a, x + lx, y + l - 1)
+        end
+        lx = lx + 1
     end
 end
 
@@ -1241,11 +2198,13 @@ func _mp_dibujar_mapa(m: Mapa, x: Int, y: Int, ancho: Int)
     usar_panel(0)
     y = _mp_fila_numero(x, y, ancho, tr(178, "Ancho"), "#{tilemap_width(m.id)}", MP_A_ANCHO_MENOS, MP_A_ANCHO_MAS)
     y = _mp_fila_numero(x, y, ancho, tr(179, "Alto"), "#{tilemap_height(m.id)}", MP_A_ALTO_MENOS, MP_A_ALTO_MAS)
+    bh = font_height() + 4
+    _mp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(254, "Ancho x 2"), false, MP_A_ANCHO_X2)
+    y = y + bh + 4
     y = _mp_fila_numero(x, y, ancho, tr(180, "Zoom"), "#{m.zoom}", MP_A_ZOOM_MENOS, MP_A_ZOOM_MAS)
     gfx_pen(tema.tenue)
     gfx_text_at(x, y + 1 + font_baseline(), hueco(tr(181, "Tiles de %1"), "#{tilemap_tile_size(m.id)}"))
     y = y + font_height() + 6
-    bh = font_height() + 4
     _mp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(182, "Rejilla (G)"), m.rejilla, MP_A_REJILLA)
     y = y + bh + 6
     y = _mp_titulo(x, y, tr(183, "TILESET"))
@@ -1258,6 +2217,8 @@ func _mp_dibujar_mapa(m: Mapa, x: Int, y: Int, ancho: Int)
     gfx_text_at(x, y + font_baseline(), n)
     y = y + font_height() + 4
     _mp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(185, "Elegir tileset..."), false, MP_A_TILESET)
+    y = y + bh + 2
+    _mp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(255, "Tileset de LEDs..."), false, MP_A_TILESET_LED)
     y = y + bh + 6
     _mp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(186, "Copiar el código (C)"), false, MP_A_CODIGO)
 end
@@ -1336,6 +2297,16 @@ func mp_dibujar(m: Mapa, x: Int, y: Int, ancho: Int, alto: Int, arriba: Int)
     _mp_gw = ancho - panel - 8
     _mp_gh = alto - estado_alto - 8
     lado = mp_lado(m)
+    # el minimapa, debajo de la vista, si el mapa no cabe entero
+    _mp_preparar_colores(m)
+    _mp_mini_alto = 0
+    if tilemap_width(m.id) * lado > _mp_gw or tilemap_height(m.id) * lado > _mp_gh
+        _mp_mini_preparar(m, _mp_gw)
+        _mp_mini_alto = m.mini_h * m.mini_er * m.mini_e
+        _mp_gh = _mp_gh - _mp_mini_alto - 6
+    else
+        m.mini_w = 0
+    end
     _mp_cols = _mp_gw / lado
     _mp_filas = _mp_gh / lado
     if _mp_cols > tilemap_width(m.id)
@@ -1346,6 +2317,11 @@ func mp_dibujar(m: Mapa, x: Int, y: Int, ancho: Int, alto: Int, arriba: Int)
     end
     _mp_ajustar_vista(m)
     _mp_dibujar_vista(m)
+    if _mp_mini_alto > 0
+        _mp_mini_x = _mp_gx
+        _mp_mini_y = y + alto - estado_alto - _mp_mini_alto - 3
+        _mp_dibujar_mini(m)
+    end
     _mp_dibujar_estado(m, x, y + alto - estado_alto, ancho - panel, estado_alto)
     mp_ms_dibujo = time_ms() - t0
 end
@@ -1357,6 +2333,7 @@ end
 
 const MP_TILESET = 32
 const MP_SPRITE = 64            # pedir el sprite del objeto elegido con la petición de ficheros
+const MP_TILESET_LED = 128      # pedir dónde guardar un tileset de LEDs (mp_tileset_led)
 
 var _mp_moviendo: Bool = false  # arrastrando un objeto
 var _mp_movido: Bool = false
@@ -1420,16 +2397,34 @@ func _mp_accion(m: Mapa, a: Int, teclas: Int) -> Int
             m.herramienta = MP_LAPIZ
         end
         return SP_TODO
-    elif a >= MP_A_HERR and a < MP_A_HERR + 5
+    elif a >= MP_A_HERR and a < MP_A_HERR + 6
         m.herramienta = a - MP_A_HERR
         return SP_TODO
+    elif a == MP_A_AUTO
+        m.choques_auto = not m.choques_auto
+        return SP_TODO
+    elif a >= MP_A_COPIAR and a <= MP_A_VACIAR
+        return mp_tramo(m, a - MP_A_COPIAR)
+    elif a == MP_A_ANCHO_X2
+        w = tilemap_width(m.id) * 2
+        if w > MP_MAX_ANCHO
+            w = MP_MAX_ANCHO
+        end
+        if w != tilemap_width(m.id) and mp_tamano(m, w, tilemap_height(m.id))
+            return SP_TODO | SP_CAMBIO
+        end
+        if w == tilemap_width(m.id)
+            mp_error = hueco(tr(240, "Un mapa mide como mucho %1 celdas por lado."), "#{MP_MAX_ANCHO}")
+        end
+    elif a == MP_A_TILESET_LED
+        return MP_TILESET_LED
     elif a == MP_A_ESPEJO_H
         m.espejo = m.espejo ^ MP_ESPEJO_H
         return SP_TODO
     elif a == MP_A_ESPEJO_V
         m.espejo = m.espejo ^ MP_ESPEJO_V
         return SP_TODO
-    elif a >= MP_A_CHOQUE and a < MP_A_CHOQUE + 5
+    elif a >= MP_A_CHOQUE and a <= MP_A_CHOQUE + MP_CHOQUES
         m.choque = a - MP_A_CHOQUE
         if m.herramienta == MP_BORRAR or m.herramienta == MP_GOTAS
             m.herramienta = MP_LAPIZ
@@ -1528,11 +2523,55 @@ func mp_zoom(m: Mapa, mas: Bool) -> Int
     return SP_TODO
 end
 
+# Lo que se hace con un tramo (los botones de Elegir y el menú Editar): 0 copiar, 1 cortar, 2 pegar, 3 repetir a la
+# derecha, 4 insertar (pegar corriendo a la derecha lo que hay), 5 vaciar
+func mp_tramo(m: Mapa, que: Int) -> Int
+    mp_mensaje = ""
+    hecho = false
+    cambio = true
+    if que == 0
+        hecho = mp_copiar(m)
+        cambio = false
+        if hecho
+            mp_mensaje = hueco(tr(256, "Copiado un tramo de %1 (Amiga-V pega, Amiga-D lo repite a la derecha)."), "#{_mp_clip_w} x #{_mp_clip_h}")
+            mp_mensaje_tipo = 2
+        end
+    elif que == 1
+        hecho = mp_cortar(m)
+    elif que == 2
+        hecho = mp_pegar(m, false)
+    elif que == 3
+        hecho = mp_repetir(m)
+    elif que == 4
+        hecho = mp_pegar(m, true)
+    else
+        hecho = mp_borrar_tramo(m)
+    end
+    if not hecho
+        if mp_error != ""
+            mp_mensaje = mp_error
+            mp_mensaje_tipo = 1
+            mp_error = ""
+        end
+        return SP_TODO
+    end
+    mp_ver_tramo(m)
+    if cambio
+        return SP_TODO | SP_CAMBIO
+    end
+    return SP_TODO
+end
+
 func mp_clic(m: Mapa, x: Int, y: Int, teclas: Int) -> Int
     mp_mensaje = ""
     mp_tocados = []
     _mp_trazando = false
     _mp_figura = false
+    _mp_mini_arrastre = false
+    if _mp_mini_ir(m, x + _mp_zx, y + _mp_zy, false)
+        _mp_mini_arrastre = true
+        return SP_TODO
+    end
     if not _mp_celda(m, x, y)
         a = _mp_boton_en(x + _mp_zx, y + _mp_zy)
         if a < 0
@@ -1591,7 +2630,7 @@ func mp_clic(m: Mapa, x: Int, y: Int, teclas: Int) -> Int
         end
         return SP_TODO
     end
-    if h == MP_CAJA
+    if h == MP_CAJA or h == MP_ELEGIR
         _mp_figura = true
         _mp_ix = _mp_cx
         _mp_iy = _mp_cy
@@ -1611,6 +2650,15 @@ end
 
 func mp_arrastrar(m: Mapa, x: Int, y: Int, soltado: Bool) -> Int
     mp_tocados = []
+    if _mp_mini_arrastre
+        if soltado
+            _mp_mini_arrastre = false
+        end
+        if _mp_mini_ir(m, x + _mp_zx, y + _mp_zy, true)
+            return SP_TODO
+        end
+        return 0
+    end
     ux = _mp_cx
     uy = _mp_cy
     dentro = _mp_celda(m, x, y)
@@ -1627,6 +2675,13 @@ func mp_arrastrar(m: Mapa, x: Int, y: Int, soltado: Bool) -> Int
                 return SP_TODO | SP_CAMBIO
             end
             _mp_paso = nil
+        end
+        return SP_TODO
+    end
+    if _mp_figura and m.herramienta == MP_ELEGIR
+        if soltado
+            _mp_figura = false
+            mp_elegir(m, _mp_ix, _mp_iy, _mp_cx, _mp_cy)
         end
         return SP_TODO
     end
@@ -1651,6 +2706,10 @@ func mp_arrastrar(m: Mapa, x: Int, y: Int, soltado: Bool) -> Int
     if soltado
         _mp_trazando = false
         mp_cerrar_paso(m)
+        if _mp_mini_alto > 0
+            # (el minimapa se pinta con todo)
+            return SP_TODO | SP_CAMBIO
+        end
     end
     if mp_tocados.length > 0
         return SP_CELDAS | SP_CAMBIO
@@ -1660,7 +2719,8 @@ end
 
 # La rueda: arriba y abajo (con Mayúsculas, a los lados)
 func mp_rueda(m: Mapa, rueda: Int, teclas: Int) -> Int
-    if (teclas & SP_Q_MAYUS) != 0
+    # (a los lados también si el mapa cabe de alto: un nivel largo de lado)
+    if (teclas & SP_Q_MAYUS) != 0 or _mp_filas >= tilemap_height(m.id)
         return mp_mover_vista(m, -rueda * 2, 0)
     end
     return mp_mover_vista(m, 0, -rueda * 2)
@@ -1678,6 +2738,8 @@ func mp_mover_vista(m: Mapa, dx: Int, dy: Int) -> Int
     return SP_TODO
 end
 
+const MP_T_ESC = 0x45
+
 func mp_tecla(m: Mapa, codigo: Int, teclas: Int, letra: String) -> Int
     mp_mensaje = ""
     paso = 1
@@ -1686,6 +2748,10 @@ func mp_tecla(m: Mapa, codigo: Int, teclas: Int, letra: String) -> Int
         if paso < 1
             paso = 1
         end
+    end
+    if (teclas & SP_Q_ALT) != 0
+        # Alt: al principio o al final del mapa
+        paso = MP_MAX_ANCHO
     end
     if codigo == SP_T_DERECHA
         return mp_mover_vista(m, paso, 0)
@@ -1708,11 +2774,18 @@ func mp_tecla(m: Mapa, codigo: Int, teclas: Int, letra: String) -> Int
         end
         return 0
     end
+    if codigo == SP_T_SUPRIMIR and mp_hay_tramo(m)
+        return mp_tramo(m, 5)
+    end
+    if codigo == MP_T_ESC and mp_hay_tramo(m)
+        m.sx1 = -1
+        return SP_TODO
+    end
     l = str_lower(letra)
     if letra.length != 1
         return 0
     end
-    h = str_find("pbfke", l)
+    h = str_find("pbfkes", l)
     if h >= 0
         m.herramienta = h
         return SP_TODO

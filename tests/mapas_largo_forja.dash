@@ -1,0 +1,217 @@
+# Hace de usuario del editor de mapas (la extensión Mapas) con un nivel largo de motos (tests/nivel_moto.py: 600 x 14,
+# tileset de LEDs, capa de choques): el minimapa, Alt + flechas, elegir un tramo, copiarlo y repetirlo a la derecha,
+# pintar una rampa y guardar. Lo arranca tests/mapas_largo_forja.sh; anota en DH0:Prueba/mapas_largo.txt.
+
+const AMIGA = 8
+const DERECHA = 0x4E
+
+var fallos: Int = 0
+var registro: String = ""
+
+func anotar(texto: String)
+    registro = registro + texto + "\n"
+    file_write_text("DH0:Prueba/mapas_largo.txt", registro)
+end
+
+func ver(paso: String, cierto: Bool, detalle: String)
+    if cierto
+        anotar("bien: " + paso)
+    else
+        anotar("FALLO: " + paso + ": [" + detalle + "]")
+        fallos = fallos + 1
+    end
+end
+
+func activar_titulo(t: String) -> Bool
+    if not str_starts(input_active_title(), t)
+        w = window_find(t)
+        if w != 0
+            window_found_activate(w)
+            time_delay(10)
+        end
+    end
+    return str_starts(input_active_title(), t)
+end
+
+# La ventana del editor (la extensión Mapas)
+func activar() -> Bool
+    return activar_titulo("Mapas")
+end
+
+func activar_forja() -> Bool
+    return activar_titulo("Forja")
+end
+
+func campo(nombre: String, i: Int) -> Int
+    return Int(str_split(env_get(nombre), " ")[i])
+end
+
+func sonda() -> [String]
+    time_delay(25)
+    t = file_read_text("RAM:forja-mapas-sonda.txt")
+    if t == nil
+        return [""]
+    end
+    return str_split(t, "\n")
+end
+
+func cabecera(i: Int) -> String
+    return str_split(sonda()[1], " ")[i]
+end
+
+# Espera a que Forja haya hecho lo último (la sonda deja de cambiar) y la devuelve
+func quieto() -> [String]
+    a = sonda()
+    n = 0
+    while n < 20
+        b = sonda()
+        if b.length == a.length and b[1] == a[1] and (b.length < 3 or b[2] == a[2])
+            return b
+        end
+        a = b
+        n = n + 1
+    end
+    return a
+end
+
+# La celda x, y de la capa que se edita
+func celda(x: Int, y: Int) -> String
+    return str_split(sonda()[y + 2], ",")[x - Int(cabecera(19))]
+end
+
+# El centro de la celda x, y del mapa en la pantalla (con la vista y el zoom de ahora)
+func cx(x: Int) -> Int
+    return campo("FORJA_MAPAS_LIENZO", 0) + campo("FORJA_MAPA", 0) + (x - Int(cabecera(9))) * campo("FORJA_MAPA", 2) + campo("FORJA_MAPA", 2) / 2
+end
+
+func cy(y: Int) -> Int
+    return campo("FORJA_MAPAS_LIENZO", 1) + campo("FORJA_MAPA", 1) + (y - Int(cabecera(10))) * campo("FORJA_MAPA", 2) + campo("FORJA_MAPA", 2) / 2
+end
+
+# Un clic en el botón de esa acción del panel (FORJA_MAPA_BOTONES: "acción,x,y ...")
+func boton(accion: Int) -> Bool
+    quieto()
+    for b in str_split(str_trim(env_get("FORJA_MAPA_BOTONES")), " ")
+        p = str_split(b, ",")
+        if p.length == 3 and Int(p[0]) == accion
+            input_click(campo("FORJA_MAPAS_LIENZO", 0) + Int(p[1]), campo("FORJA_MAPAS_LIENZO", 1) + Int(p[2]), 0)
+            time_delay(10)
+            return true
+        end
+    end
+    anotar("(no hay botón #{accion}: " + env_get("FORJA_MAPA_BOTONES") + ")")
+    return false
+end
+
+
+const ALT = 4
+const IZQUIERDA = 0x4F
+const ABAJO = 0x4D
+
+# Una captura de la pantalla (la hace el Amiga) en DH0:Prueba/capturas/mapas_<nombre>.png, ya quieto el editor
+func captura(nombre: String)
+    quieto()
+    time_delay(50)
+    screen_save_png("DH0:Prueba/capturas/mapas_" + nombre + ".png")
+end
+
+# Una tecla, y espera a que el editor la haya atendido
+func tecla(codigo: Int, q: Int)
+    input_key(codigo, q)
+    quieto()
+end
+
+# Espera (10 s como mucho) a que el campo i de la cabecera de la sonda valga v
+func hasta(i: Int, v: String) -> Bool
+    n = 0
+    while n < 20
+        if cabecera(i) == v
+            return true
+        end
+        n = n + 1
+    end
+    return false
+end
+
+func si(v: String) -> Bool
+    return v == "1" or v == "true"
+end
+
+Main
+    n = 0
+    while n < 600 and not (env_get("FORJA_MAPA_BOTONES") != "" and activar())
+        time_delay(5)
+        n = n + 1
+    end
+    if n >= 600
+        ver("la ventana de Mapas aparece con el nivel", false, "")
+    else
+        input_move(cx(5), cy(5))
+        quieto()
+        ver("nivel.fmap: 600 x 14, 2 capas, 50 tiles de LEDs, choques a la vez", str_starts(sonda()[1], "600 14 16 2 0 1 0 0 ") and cabecera(11) == "50" and si(cabecera(24)), sonda()[1])
+        anotar("(dibujo: " + env_get("FORJA_MAPAS_DIBUJO") + " ms)")
+        # zoom 1 (en RTG empieza con 2): caben 24 columnas
+        boton(5002)
+        boton(4004)
+        boton(5000)
+        quieto()
+        input_key(ABAJO, ALT)
+        captura("largo")
+        mini = env_get("FORJA_MAPA_MINI")
+        ver("el minimapa, debajo de la vista", mini != "", mini)
+        if mini != ""
+            input_click(campo("FORJA_MAPAS_LIENZO", 0) + campo("FORJA_MAPA_MINI", 0) + campo("FORJA_MAPA_MINI", 2) * 3 / 4, campo("FORJA_MAPAS_LIENZO", 1) + campo("FORJA_MAPA_MINI", 1) + campo("FORJA_MAPA_MINI", 3) / 2, 0)
+            quieto()
+            ver("un clic en el minimapa lleva la vista a los 3/4 del nivel", Int(cabecera(9)) > 380 and Int(cabecera(9)) < 460, sonda()[1])
+            anotar("(dibujo: " + env_get("FORJA_MAPAS_DIBUJO") + " ms)")
+        end
+        tecla(IZQUIERDA, ALT)
+        ver("Alt + izquierda: al principio", cabecera(9) == "0", sonda()[1])
+        tecla(DERECHA, ALT)
+        cols = campo("FORJA_MAPA", 3)
+        ver("Alt + derecha: al final", Int(cabecera(9)) == 600 - cols, sonda()[1] + " / " + env_get("FORJA_MAPA"))
+        tecla(IZQUIERDA, ALT)
+        tecla(ABAJO, ALT)
+        input_text("s")
+        hasta(7, "5")
+        ver("S: la herramienta Elegir", cabecera(7) == "5", sonda()[1])
+        # (12 x 3: cabe en la vista de 640 x 256)
+        input_drag(cx(0), cy(10), cx(11), cy(12))
+        quieto()
+        ver("arrastrar elige un tramo de 12 x 3", cabecera(20) == "0" and cabecera(21) == "10" and cabecera(22) == "11" and cabecera(23) == "12", sonda()[1])
+        tecla(0x33, AMIGA)
+        ver("Amiga-C lo copia", cabecera(25) == "12" and cabecera(26) == "3", sonda()[1])
+        tecla(0x22, AMIGA)
+        tecla(0x22, AMIGA)
+        captura("repetido")
+        ver("Amiga-D dos veces: repetido a la derecha, elegida la última copia", cabecera(20) == "24" and cabecera(22) == "35", sonda()[1])
+        anotar("(dibujo: " + env_get("FORJA_MAPAS_DIBUJO") + " ms)")
+        tecla(0x31, AMIGA)
+        ver("Amiga-Z deshace la última copia", cabecera(12) == "1", sonda()[1])
+        anotar("(dibujo tras deshacer: " + env_get("FORJA_MAPAS_DIBUJO") + " ms)")
+        tecla(0x13, AMIGA)
+        anotar("(dibujo tras rehacer: " + env_get("FORJA_MAPAS_DIBUJO") + " ms)")
+        tecla(IZQUIERDA, ALT)
+        input_text("p")
+        hasta(7, "0")
+        boton(1005)
+        input_click(cx(4), cy(9), 0)
+        quieto()
+        ver("una rampa pintada en 4, 9", celda(4, 9) == "5", sonda()[1])
+        input_key(0x21, AMIGA)
+        time_delay(100)
+    end
+    if fallos == 0
+        anotar("TODO BIEN")
+    end
+    activar_forja()
+    input_key(0x10, AMIGA)
+    n = 0
+    while n < 20 and input_active_title() != "Cambios sin guardar"
+        time_delay(5)
+        n = n + 1
+    end
+    if input_active_title() == "Cambios sin guardar"
+        input_key(0x22, 0)
+    end
+end

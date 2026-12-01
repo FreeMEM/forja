@@ -70,6 +70,23 @@ Decisiones del usuario sobre la sección 10 del diseño:
 - `input_key` no llega a `key_down` (que lee la matriz del teclado): una prueba no puede pulsar Esc a un juego de
   Fragua; lo para con el botón Parar de Forja.
 
+### 2026-12-01: lo justo para la moto (rama `mapas-moto`, lo pidió el usuario)
+- "¿Qué quieres que haga?" ofrece Motorbike, la segunda (tras Platformer).
+- **Juego > Ajustes del juego...** (`ajustes.dash`): pantalla normal o de scroll de hardware, y paleta de un fichero o
+  LED. Se guardan en `juego.fragua` (JSON, en el cajón de la escena) y el editor escribe `juego.dash`, con
+  `game_screen(title)`: abre la pantalla (`open_screen` u `open_scroll_screen(320, 256, 4)`), pone la paleta
+  (`s.palette(...)` o `led_palette([...])` con los colores de la paleta LED de Sprites y Mapas) y la vista (con scroll,
+  `set_view(0, 0, 320, 232)`: el marcador debajo). Si `main.dash` aún abre la pantalla él mismo, el editor lo cambia en
+  Forja (`CAMBIAR`, se ve y Amiga-Z lo deshace): la línea de `open_screen` pasa a `game_screen("título")`, sus líneas de
+  paleta y `set_view` quedan comentadas (lo que decían va a los ajustes) y se importa `juego.dash`. F6 también abre la
+  pantalla con `game_screen` si hay `juego.dash`.
+- F5 con un nivel de 600 columnas de scroll, en RTG (`tests/escenas_moto.sh`): 5 s hasta jugar; la moto de neón va
+  sola por la carretera de LEDs, salta la joroba y la cámara la sigue píxel a píxel.
+- `screen_save_png` de una pantalla de scroll no saca lo que se ve (parece que el principio de su bitmap): las capturas del
+  juego, del emulador (`--screenshot`).
+- `tools/paquete.py` pone junto a la extensión `fragua.json` y la orden `Escena`, de Fragua (`FRAGUA_DIR`, tercer
+  argumento; por defecto `~/Projects/fragua`).
+
 ## Lo que falta (de las fases 0 a 4)
 
 - Fase 0: las otras cinco plantillas de juego (cenital, matamarcianos, puzle, carreras, isométrico) como proyectos.
@@ -80,6 +97,6 @@ Decisiones del usuario sobre la sección 10 del diseño:
 - Fase 3: arrastrar de Recursos a la vista (hoy: elegir y Return o Poner); cambios locales de una instancia ("*" y
   ">" del diseño); miniaturas; "Dónde se usa"; Traer...; ver la escena de dentro con sus cajas en Cajas.
 - Fase 4: "Solo los que valen para este nodo" en la lista de comportamientos y los avisos de dos que mueven (la API
-  no dice para qué nodos vale cada uno ni qué toca); Ajustes del juego (acciones, variables); el recorrido 4.1
-  grabado.
-- Empaquetado: `tools/paquete.py` tiene que poner junto a la extensión `fragua.json` y la orden `Escena` de Fragua.
+  no dice para qué nodos vale cada uno ni qué toca); el recorrido 4.1 grabado.
+- Ajustes del juego: hechos la pantalla y la paleta; faltan las acciones de entrada, las variables, la escena inicial,
+  el tamaño de la pantalla y la máquina objetivo.

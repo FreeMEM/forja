@@ -1,4 +1,4 @@
-; Texts of /home/freemem/Projects/forja/.worktrees/remate/extensiones/Mapas/editor_mapas.dash (tools/catalogo.py)
+; Texts of /home/freemem/Projects/forja/.worktrees/mapas-moto/extensiones/Mapas/editor_mapas.dash (tools/catalogo.py)
 ;
 MSG_1 (1//)
 Mapas
@@ -302,5 +302,81 @@ MSG_221 (221//)
 Sprite del objeto
 MSG_222 (222//)
 Salir de Forja
+MSG_230 (230//)
+Elegir
+MSG_231 (231//)
+coche
+MSG_232 (232//)
+autobús
+MSG_233 (233//)
+rival
+MSG_234 (234//)
+Rampa /
+MSG_235 (235//)
+Rampa \\
+MSG_236 (236//)
+Cuesta / 1
+MSG_237 (237//)
+Cuesta / 2
+MSG_238 (238//)
+Cuesta \\ 1
+MSG_239 (239//)
+Cuesta \\ 2
+MSG_240 (240//)
+Un mapa mide como mucho %1 celdas por lado.
+MSG_241 (241//)
+Elige antes un tramo (herramienta Elegir, S): arrastra sobre el mapa.
+MSG_242 (242//)
+No hay nada copiado: elige un tramo y cópialo (Amiga-C).
+MSG_243 (243//)
+choques
+MSG_244 (244//)
+Copiar
+MSG_245 (245//)
+Cortar
+MSG_246 (246//)
+Pegar
+MSG_247 (247//)
+Repetir >
+MSG_248 (248//)
+Insertar
+MSG_249 (249//)
+Vaciar
+MSG_250 (250//)
+Arrastra para elegir
+MSG_251 (251//)
+Tramo de %1
+MSG_252 (252//)
+copia %1
+MSG_253 (253//)
+Choques a la vez
+MSG_254 (254//)
+Ancho x 2
+MSG_255 (255//)
+Tileset de LEDs...
+MSG_256 (256//)
+Copiado un tramo de %1 (Amiga-V pega, Amiga-D lo repite a la derecha).
+MSG_257 (257//)
+Repetir a la derecha
+MSG_258 (258//)
+Insertar (correr a la derecha)
+MSG_259 (259//)
+Tileset de LEDs
+MSG_260 (260//)
+Tileset de LEDs: %1. Diez tiles por color (sólido, plataforma, escalera, daño, rampas y cuestas); pintarlos pone su choque.
+MSG_300 (300//)
+Un sprite de hardware no tiene sitio para la paleta LED (16 colores): T lo pasa a acoplado o a BOB.
+MSG_301 (301//)
+Paleta LED: el 0 negro y 5 colores con 3 tonos (halo, encendido y centro), los de led_palette de Fragua.
+MSG_302 (302//)
+Normal
+MSG_303 (303//)
+Neón
+MSG_304 (304//)
+LED
+MSG_305 (305//)
+Paleta LED
+MSG_306 (306//)
+pincel %1
 MSG_870 (870//)
 no es de ancho fijo
