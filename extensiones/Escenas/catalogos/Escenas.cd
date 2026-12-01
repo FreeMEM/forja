@@ -1,0 +1,588 @@
+; Texts of /home/freemem/Projects/forja/.worktrees/escenas/extensiones/Escenas/editor_escenas.dash (tools/catalogo.py)
+;
+MSG_80 (80//)
+No hay memoria para el fichero.
+MSG_81 (81//)
+No se puede escribir 
+MSG_82 (82//)
+No se puede leer 
+MSG_83 (83//)
+ no es una imagen IFF ILBM.
+MSG_84 (84//)
+: a la imagen le falta BMHD o BODY.
+MSG_85 (85//)
+: solo imágenes de 1 a 8 planos, sin comprimir o con ByteRun1.
+MSG_86 (86//)
+: la imagen está cortada.
+MSG_87 (87//)
+Sprite de hardware
+MSG_93 (93//)
+Lápiz
+MSG_94 (94//)
+Línea
+MSG_95 (95//)
+Caja
+MSG_96 (96//)
+Relleno
+MSG_97 (97//)
+Cuentagotas
+MSG_98 (98//)
+Agarre
+MSG_99 (99//)
+fotograma %1 de %2
+MSG_100 (100//)
+color %1
+MSG_101 (101//)
+PALETA
+MSG_103 (103//)
+Gotas
+MSG_104 (104//)
+TAMAÑO
+MSG_105 (105//)
+Ancho
+MSG_106 (106//)
+Alto
+MSG_107 (107//)
+Colores
+MSG_108 (108//)
+Es un BOB (T)
+MSG_109 (109//)
+Sprite de hardware (T)
+MSG_110 (110//)
+Un sprite de hardware mide 16 de ancho (T cambia el tipo).
+MSG_111 (111//)
+Un sprite de hardware tiene 3 colores y el transparente (T cambia el tipo).
+MSG_112 (112//)
+Ahora es un BOB.
+MSG_113 (113//)
+Ahora es un sprite de hardware: 16 de ancho y 4 colores.
+MSG_114 (114//)
+Dibujo
+MSG_115 (115//)
+Hace falta al menos un fotograma.
+MSG_116 (116//)
+Fotograma copiado.
+MSG_117 (117//)
+No hay ningún fotograma copiado.
+MSG_118 (118//)
+cebolla
+MSG_119 (119//)
+Animar
+MSG_120 (120//)
+Reproducir (Espacio)
+MSG_121 (121//)
+Parar (Espacio)
+MSG_122 (122//)
+Tics
+MSG_123 (123//)
+Piel de cebolla (O)
+MSG_124 (124//)
+Copiar el código (C)
+MSG_125 (125//)
+sprite de hardware de 16 x %1
+MSG_126 (126//)
+colores
+MSG_127 (127//)
+fotogramas
+MSG_128 (128//)
+tics por fotograma
+MSG_129 (129//)
+No se puede cargar 
+MSG_131 (131//)
+animarlo: en cada wait_vblank(), cuenta = cuenta + 1 y
+MSG_137 (137//)
+Tamaño
+MSG_138 (138//)
+BOB de %1 x %2
+MSG_139 (139//)
+Sprite acoplado
+MSG_140 (140//)
+Sprite acoplado (T)
+MSG_141 (141//)
+Ahora es un sprite acoplado: 16 de ancho y 16 colores.
+MSG_142 (142//)
+sprite acoplado de 16 x %1
+MSG_143 (143//)
+Un sprite acoplado tiene 15 colores y el transparente (T cambia el tipo).
+MSG_144 (144//)
+sus colores, los del fichero (en una pantalla propia del programa)
+MSG_145 (145//)
+sus colores, los del fichero, en la paleta de la pantalla (el 0, el transparente, es el fondo)
+MSG_870 (870//)
+no es de ancho fijo
+MSG_1001 (1001//)
+Escenas
+MSG_1002 (1002//)
+Escena
+MSG_1003 (1003//)
+Nueva
+MSG_1004 (1004//)
+Abrir...
+MSG_1005 (1005//)
+Guardar
+MSG_1006 (1006//)
+Guardar como...
+MSG_1007 (1007//)
+Volver a lo guardado
+MSG_1008 (1008//)
+Cerrar pestaña
+MSG_1009 (1009//)
+Salir de Forja
+MSG_1010 (1010//)
+Editar
+MSG_1011 (1011//)
+Nodo
+MSG_1012 (1012//)
+Ver
+MSG_1013 (1013//)
+Juego
+MSG_1014 (1014//)
+Ventana
+MSG_1015 (1015//)
+Forja
+MSG_1020 (1020//)
+Deshacer
+MSG_1021 (1021//)
+Rehacer
+MSG_1022 (1022//)
+Copiar nodo
+MSG_1023 (1023//)
+Cortar nodo
+MSG_1024 (1024//)
+Pegar nodo
+MSG_1025 (1025//)
+Duplicar (D)
+MSG_1026 (1026//)
+Quitar (Supr)
+MSG_1027 (1027//)
+Añadir hijo... (A)
+MSG_1028 (1028//)
+Añadir hermano... (Mayús A)
+MSG_1029 (1029//)
+Poner otra escena dentro... (I)
+MSG_1030 (1030//)
+Árbol
+MSG_1031 (1031//)
+Insp.
+MSG_1032 (1032//)
+Renombrar (F2)
+MSG_1033 (1033//)
+Subir (Alt arriba)
+MSG_1034 (1034//)
+Bajar (Alt abajo)
+MSG_1035 (1035//)
+Sacar del padre (Alt izquierda)
+MSG_1036 (1036//)
+Meter en el de antes (Alt derecha)
+MSG_1037 (1037//)
+Siguiente aviso (F8)
+MSG_1038 (1038//)
+Rejilla (G)
+MSG_1039 (1039//)
+Imán (S)
+MSG_1040 (1040//)
+Elegir
+MSG_1041 (1041//)
+Mover
+MSG_1042 (1042//)
+Girar
+MSG_1043 (1043//)
+Escalar
+MSG_1044 (1044//)
+Rejilla
+MSG_1045 (1045//)
+Imán S
+MSG_1046 (1046//)
+Todas
+MSG_1047 (1047//)
+Capa: 
+MSG_1048 (1048//)
+Jugar F5
+MSG_1049 (1049//)
+Probar F6
+MSG_1050 (1050//)
+Buscar (/)
+MSG_1051 (1051//)
++ Nodo
+MSG_1052 (1052//)
+Escena
+MSG_1053 (1053//)
+Quitar
+MSG_1054 (1054//)
+Ningún nodo casa con la búsqueda.
+MSG_1060 (1060//)
+escena de dentro
+MSG_1061 (1061//)
+Prop.
+MSG_1062 (1062//)
+Comp.
+MSG_1063 (1063//)
+Event.
+MSG_1064 (1064//)
+Script
+MSG_1065 (1065//)
++ Comportamiento
+MSG_1066 (1066//)
+Elegir
+MSG_1070 (1070//)
+Cajas
+MSG_1071 (1071//)
+Aprox.
+MSG_1072 (1072//)
+Fiel
+MSG_1073 (1073//)
+%1 avisos (F8)
+MSG_1074 (1074//)
+1 aviso (F8)
+MSG_1080 (1080//)
+Añadir nodo a \"%1\"
+MSG_1081 (1081//)
+Añadir comportamiento a \"%1\"
+MSG_1082 (1082//)
+Añadir (Return)
+MSG_1083 (1083//)
+Cancelar (Esc)
+MSG_1084 (1084//)
+Se escribe en JSON (avanzado). Return lo pone, Esc lo deja.
+MSG_1085 (1085//)
+¿Qué quieres que haga %1?
+MSG_1086 (1086//)
+Nada todavía
+MSG_1087 (1087//)
+Un comportamiento lo mueve sin escribir código. Se cambia o se quita en la página Comp. del inspector. (ENV:Forja/escenas_preguntar = 0: no preguntar)
+MSG_1090 (1090//)
+Un sprite del Amiga no gira: dibuja los fotogramas girados en el editor de sprites. Girar llega con los nodos que giran (y el 3D).
+MSG_1091 (1091//)
+Fragua no escala los sprites: dibújalos del tamaño que van. Una forma de choque o un área se ajustan en su inspector.
+MSG_1092 (1092//)
+mover %1
+MSG_1093 (1093//)
+Capa: todas.
+MSG_1094 (1094//)
+Capa %1: las demás se ven en tenue y no se eligen.
+MSG_1095 (1095//)
+Imán: al mover, el origen cae en la rejilla de %1 (Ctrl al arrastrar lo cambia un momento).
+MSG_1096 (1096//)
+Imán quitado: se mueve de píxel en píxel.
+MSG_1097 (1097//)
+Calidad de la vista: %1.
+MSG_1098 (1098//)
+La raíz no se mueve: es el origen de la escena.
+MSG_1100 (1100//)
+Escenas: no encuentro la API de Fragua (fragua.json junto al editor, o fragua/api/fragua.json en el proyecto).
+MSG_1101 (1101//)
+Abierta. Hay avisos: F8 lleva al primero.
+MSG_1102 (1102//)
+Escena
+MSG_1103 (1103//)
+sin nombre
+MSG_1104 (1104//)
+Escena nueva: A añade un nodo. Al guardarla, la raíz toma el nombre del fichero.
+MSG_1105 (1105//)
+Guardada: 
+MSG_1106 (1106//)
+Guardar 
+MSG_1107 (1107//)
+Cambios sin guardar
+MSG_1108 (1108//)
+ tiene cambios sin guardar.
+MSG_1109 (1109//)
+_Guardar|_Descartar|_Cancelar
+MSG_1110 (1110//)
+volver a lo guardado
+MSG_1120 (1120//)
+Falta la orden Escena de Fragua (junto al editor o en C:): sin ella no se puede pasar la escena a Dash.
+MSG_1121 (1121//)
+%1 no se puede pasar a Dash: %2
+MSG_1122 (1122//)
+Ya está en marcha: Amiga-. en Forja lo para.
+MSG_1123 (1123//)
+Sin guardar no se puede jugar: la escena se convierte a Dash desde el disco.
+MSG_1125 (1125//)
+Forja está ocupada: ya compila o ejecuta.
+MSG_1126 (1126//)
+No hay programa que jugar: hace falta un .dash con Main en el cajón de la escena (main.dash), que la llame con run(scene_...()).
+MSG_1127 (1127//)
+Compilando...
+MSG_1128 (1128//)
+Jugando. Al salir del juego, vuelves aquí tal como estaba.
+MSG_1129 (1129//)
+Jugaste %1 s.
+MSG_1130 (1130//)
+No compila: %1 errores. Están en Forja (Ventana > Forja), en su línea.
+MSG_1131 (1131//)
+No llegó a jugarse: mira la salida de Forja.
+MSG_1132 (1132//)
+Para probar la escena sola hace falta saber dónde está Fragua: ningún .dash del cajón importa fragua.dash.
+MSG_1133 (1133//)
+La escena usa el script %1, que no está en ningún .dash de su cajón.
+MSG_1134 (1134//)
+La escena usa el script %1, que está junto al Main del juego: para probarla sola, pásalo a un .dash aparte (scripts.dash). F5 juega el juego entero.
+MSG_1135 (1135//)
+No se puede escribir %1.
+MSG_1140 (1140//)
+Calidad: Cajas, Aprox., Fiel (K)
+MSG_1141 (1141//)
+Formas de choque (F)
+MSG_1142 (1142//)
+Acercar (+)
+MSG_1143 (1143//)
+Alejar (-)
+MSG_1144 (1144//)
+La escena entera (0)
+MSG_1145 (1145//)
+Disposición según la pantalla
+MSG_1146 (1146//)
+Disposición pequeña
+MSG_1147 (1147//)
+Disposición grande
+MSG_1148 (1148//)
+Jugar (F5)
+MSG_1149 (1149//)
+Probar esta escena (F6)
+MSG_1150 (1150//)
+Elegir (Q): clic elige; arrastrar el elegido lo mueve
+MSG_1151 (1151//)
+Mover (W): arrastrar mueve el elegido aunque se pinche fuera
+MSG_1152 (1152//)
+Girar (E): no en 2D (un sprite del Amiga no gira)
+MSG_1153 (1153//)
+Escalar (R): no en 2D (Fragua no escala los sprites)
+MSG_1154 (1154//)
+Rejilla (G): se ve o no
+MSG_1155 (1155//)
+Imán (S): al mover, el origen cae en la rejilla; Ctrl al arrastrar lo cambia un momento
+MSG_1156 (1156//)
+Capa: enseña todas o una (las demás, en tenue y sin elegirse)
+MSG_1157 (1157//)
+Zoom (+ y -; 1, 2, 4; 0 la escena entera)
+MSG_1158 (1158//)
+Jugar (F5): guarda, pasa las escenas a Dash y juega el programa del cajón
+MSG_1159 (1159//)
+Probar esta escena (F6)
+MSG_1160 (1160//)
+Añadir un nodo hijo del elegido (A; Mayúsculas: hermano)
+MSG_1161 (1161//)
+Poner otra escena dentro (I)
+MSG_1162 (1162//)
+Quitar el nodo elegido (Supr; Amiga-Z lo vuelve a poner)
+MSG_1163 (1163//)
+Buscar (/): por nombre, t:tipo o g:grupo
+MSG_1164 (1164//)
+S script, C comportamientos, E eventos, ! aviso, o oculto, # bloqueado. Clic: ocultar (H); Mayúsculas: bloquear (L)
+MSG_1165 (1165//)
+* no es el valor de fábrica: un clic lo devuelve
+MSG_1166 (1166//)
+Tab: árbol, inspector o recursos; Espacio: la vista a todo el ancho
+MSG_1167 (1167//)
+F8: al siguiente aviso
+MSG_1168 (1168//)
+Poner en el centro de la vista, dentro del nodo elegido (Return)
+MSG_1169 (1169//)
+Abrirlo en su editor: Sprites, Mapas o este
+MSG_1170 (1170//)
+Deshecho: 
+MSG_1171 (1171//)
+Rehecho: 
+MSG_1172 (1172//)
+No hay nada que deshacer.
+MSG_1180 (1180//)
+Escenas: no se puede abrir MUI.
+MSG_1300 (1300//)
+No es una escena: no es un objeto JSON.
+MSG_1301 (1301//)
+No es una escena de Fragua (le falta \"fragua\": 1), o es de una versión más nueva.
+MSG_1302 (1302//)
+La escena no tiene nodo raíz (\"root\").
+MSG_1303 (1303//)
+No se puede leer %1.
+MSG_1304 (1304//)
+El fichero tiene un conflicto de git sin resolver: no se puede abrir como escena. Ábrelo como texto en Forja.
+MSG_1305 (1305//)
+No es JSON válido: %1
+MSG_1306 (1306//)
+No se puede escribir %1 (¿disco lleno o protegido?). La escena del disco sigue como estaba.
+MSG_1307 (1307//)
+No se puede cambiar %1: ¿está protegido?
+MSG_1308 (1308//)
+La pila de deshacer está llena: se olvidan los pasos más viejos.
+MSG_1400 (1400//)
+nombre
+MSG_1401 (1401//)
+escena
+MSG_1402 (1402//)
+Grupos
+MSG_1403 (1403//)
+grupos
+MSG_1404 (1404//)
+Sin comportamientos.
+MSG_1405 (1405//)
+Sin eventos.
+MSG_1406 (1406//)
+La hoja de eventos llega en la fase 5: hoy se ven aquí y se cambian en el fichero.
+MSG_1407 (1407//)
+script
+MSG_1408 (1408//)
+El nombre de un struct del juego que cumple Script (Player, Enemy). Su código va en un .dash tuyo: Forja no lo toca.
+MSG_1410 (1410//)
+cambiar %1 de %2
+MSG_1411 (1411//)
+Un nodo necesita nombre.
+MSG_1412 (1412//)
+Un nombre no lleva \"/\": separa los nodos en las rutas.
+MSG_1413 (1413//)
+renombrar %1 a %2
+MSG_1414 (1414//)
+Ya hay un hermano con ese nombre: se llama %1.
+MSG_1415 (1415//)
+El script es el nombre de un struct de Dash: letras, cifras y _, sin espacios.
+MSG_1416 (1416//)
+Una instancia necesita su escena (.escena).
+MSG_1417 (1417//)
+Eso no es un número entero.
+MSG_1418 (1418//)
+Fuera de rango: se queda en %1.
+MSG_1419 (1419//)
+Eso no es un número (con punto para los decimales: 2.5).
+MSG_1420 (1420//)
+Se esperan %1 números enteros separados por espacios.
+MSG_1421 (1421//)
+Se espera un objeto JSON: {\"walk\": {\"frames\": [0, 1], \"speed\": 8}}
+MSG_1422 (1422//)
+devolver %1 de %2 al de fábrica
+MSG_1500 (1500//)
+%1 sin forma de choque: no chocará con nada.
+MSG_1501 (1501//)
+Añadir una caja
+MSG_1502 (1502//)
+Sin imagen: no se verá.
+MSG_1503 (1503//)
+Elegir imagen...
+MSG_1504 (1504//)
+Falta el fichero %1 (o no es un IFF que se pueda leer).
+MSG_1505 (1505//)
+Buscar...
+MSG_1506 (1506//)
+Al empezar pone la animación %1, que no tiene.
+MSG_1507 (1507//)
+No poner ninguna
+MSG_1508 (1508//)
+Sin mapa (.fmap): no se verá.
+MSG_1509 (1509//)
+Elegir mapa...
+MSG_1510 (1510//)
+La cámara no sigue a ningún nodo: se queda quieta.
+MSG_1511 (1511//)
+Elegir nodo
+MSG_1512 (1512//)
+La cámara sigue a %1, que no está en la escena.
+MSG_1513 (1513//)
+Esta forma no es de ningún cuerpo ni área: no hace nada. Muévela dentro de uno (Alt + flechas).
+MSG_1514 (1514//)
+Falta la escena %1.
+MSG_1515 (1515//)
+Fragua no tiene nodos %1: se guarda tal cual, pero no se puede jugar.
+MSG_1520 (1520//)
+añadir una caja a %1
+MSG_1521 (1521//)
+Hecho: una caja del tamaño de su imagen (o de 16 x 16). Se ajusta en su inspector.
+MSG_1522 (1522//)
+quitar la animación de partida de %1
+MSG_1523 (1523//)
+No hay avisos en esta escena.
+MSG_1530 (1530//)
+añadir %1
+MSG_1531 (1531//)
+Añadido: %1. F2 le cambia el nombre.
+MSG_1532 (1532//)
+Guarda la escena primero: las escenas de dentro se nombran desde su cajón.
+MSG_1533 (1533//)
+Escena que se pone dentro
+MSG_1534 (1534//)
+Una escena no puede estar dentro de sí misma.
+MSG_1535 (1535//)
+poner la escena %1
+MSG_1540 (1540//)
+La raíz no se quita: es la escena. Para empezar de cero, Escena > Nueva.
+MSG_1541 (1541//)
+quitar %1
+MSG_1542 (1542//)
+Quitado %1 (Amiga-Z lo vuelve a poner).
+MSG_1543 (1543//)
+La raíz no se duplica: elige un nodo de dentro.
+MSG_1544 (1544//)
+duplicar %1
+MSG_1545 (1545//)
+Duplicado: %1.
+MSG_1546 (1546//)
+Copiado %1: Amiga-V lo pega dentro del nodo elegido.
+MSG_1547 (1547//)
+No hay ningún nodo copiado.
+MSG_1548 (1548//)
+pegar %1
+MSG_1549 (1549//)
+mover %1 en el árbol
+MSG_1550 (1550//)
+Ya está en lo más alto: la escena tiene una sola raíz.
+MSG_1551 (1551//)
+No tiene un hermano antes en el que meterse.
+MSG_1552 (1552//)
+Una escena de dentro no admite hijos: ábrela para cambiarla.
+MSG_1560 (1560//)
+Haz clic en el nodo (en el árbol o en la vista). Esc no cambia nada.
+MSG_1561 (1561//)
+%1 sigue a %2.
+MSG_1570 (1570//)
+Fichero
+MSG_1571 (1571//)
+Imagen (IFF del editor de sprites)
+MSG_1572 (1572//)
+Sonido (8SVX)
+MSG_1573 (1573//)
+Música (MOD)
+MSG_1574 (1574//)
+Mapa (.fmap del editor de mapas)
+MSG_1575 (1575//)
+Escena
+MSG_1576 (1576//)
+La escena no se ha guardado: la ruta va entera. Al guardarla en el mismo cajón, ponla otra vez.
+MSG_1590 (1590//)
+añadir %1 a %2
+MSG_1591 (1591//)
+%1 tiene %2: sus propiedades, aquí debajo.
+MSG_1592 (1592//)
+cambiar el orden de los comportamientos de %1
+MSG_1593 (1593//)
+quitar %1 de %2
+MSG_1594 (1594//)
+Quitado %1 (Amiga-Z lo vuelve a poner).
+MSG_1600 (1600//)
+tiles
+MSG_1610 (1610//)
+Guarda la escena: los recursos son los ficheros de su cajón.
+MSG_1611 (1611//)
+Imág.
+MSG_1612 (1612//)
+Mapas
+MSG_1613 (1613//)
+Son.
+MSG_1614 (1614//)
+Esc.
+MSG_1615 (1615//)
+Poner
+MSG_1616 (1616//)
+Editar
+MSG_1617 (1617//)
+No hay ficheros de esta clase en el cajón de la escena.
+MSG_1618 (1618//)
+poner %1
+MSG_1619 (1619//)
+Puesto %1 en %2.
+MSG_1620 (1620//)
+Los sonidos no tienen editor en Forja.
+MSG_1621 (1621//)
+Forja no abre %1: ¿está activa la extensión Sprites o Mapas?
+MSG_1622 (1622//)
+%1, en su editor: al guardarlo allí, la vista lo pinta otra vez.
+MSG_1630 (1630//)
+Rec.

@@ -1,0 +1,883 @@
+## version $VER: Escenas.catalog 1.0 (01.12.2026)
+## language english
+## codeset 0
+;
+MSG_80
+Not enough memory for the file.
+; No hay memoria para el fichero.
+MSG_81
+Cannot write 
+; No se puede escribir 
+MSG_82
+Cannot read 
+; No se puede leer 
+MSG_83
+ is not an IFF ILBM picture.
+;  no es una imagen IFF ILBM.
+MSG_84
+: the picture has no BMHD or BODY.
+; : a la imagen le falta BMHD o BODY.
+MSG_85
+: only pictures of 1 to 8 planes, uncompressed or ByteRun1.
+; : solo imágenes de 1 a 8 planos, sin comprimir o con ByteRun1.
+MSG_86
+: the picture is cut short.
+; : la imagen está cortada.
+MSG_87
+Hardware sprite
+; Sprite de hardware
+MSG_93
+Pencil
+; Lápiz
+MSG_94
+Line
+; Línea
+MSG_95
+Box
+; Caja
+MSG_96
+Fill
+; Relleno
+MSG_97
+Eyedropper
+; Cuentagotas
+MSG_98
+Handle
+; Agarre
+MSG_99
+frame %1 of %2
+; fotograma %1 de %2
+MSG_100
+colour %1
+; color %1
+MSG_101
+PALETTE
+; PALETA
+MSG_103
+Pick
+; Gotas
+MSG_104
+SIZE
+; TAMAÑO
+MSG_105
+Width
+; Ancho
+MSG_106
+Height
+; Alto
+MSG_107
+Colours
+; Colores
+MSG_108
+It is a BOB (T)
+; Es un BOB (T)
+MSG_109
+Hardware sprite (T)
+; Sprite de hardware (T)
+MSG_110
+A hardware sprite is 16 pixels wide (T changes the type).
+; Un sprite de hardware mide 16 de ancho (T cambia el tipo).
+MSG_111
+A hardware sprite has 3 colours and the transparent one (T changes the type).
+; Un sprite de hardware tiene 3 colores y el transparente (T cambia el tipo).
+MSG_112
+Now it is a BOB.
+; Ahora es un BOB.
+MSG_113
+Now it is a hardware sprite: 16 wide and 4 colours.
+; Ahora es un sprite de hardware: 16 de ancho y 4 colores.
+MSG_114
+Draw
+; Dibujo
+MSG_115
+At least one frame is needed.
+; Hace falta al menos un fotograma.
+MSG_116
+Frame copied.
+; Fotograma copiado.
+MSG_117
+No frame has been copied.
+; No hay ningún fotograma copiado.
+MSG_118
+onion skin
+; cebolla
+MSG_119
+Animate
+; Animar
+MSG_120
+Play (Space)
+; Reproducir (Espacio)
+MSG_121
+Stop (Space)
+; Parar (Espacio)
+MSG_122
+Ticks
+; Tics
+MSG_123
+Onion skin (O)
+; Piel de cebolla (O)
+MSG_124
+Copy the code (C)
+; Copiar el código (C)
+MSG_125
+hardware sprite of 16 x %1
+; sprite de hardware de 16 x %1
+MSG_126
+colours
+; colores
+MSG_127
+frames
+; fotogramas
+MSG_128
+ticks per frame
+; tics por fotograma
+MSG_129
+Cannot load 
+; No se puede cargar 
+MSG_131
+to animate it: at each wait_vblank(), count = count + 1 and
+; animarlo: en cada wait_vblank(), cuenta = cuenta + 1 y
+MSG_137
+Size
+; Tamaño
+MSG_138
+BOB of %1 x %2
+; BOB de %1 x %2
+MSG_139
+Attached sprite
+; Sprite acoplado
+MSG_140
+Attached sprite (T)
+; Sprite acoplado (T)
+MSG_141
+Now it is an attached sprite: 16 wide and 16 colours.
+; Ahora es un sprite acoplado: 16 de ancho y 16 colores.
+MSG_142
+attached sprite of 16 x %1
+; sprite acoplado de 16 x %1
+MSG_143
+An attached sprite has 15 colours and the transparent one (T changes the type).
+; Un sprite acoplado tiene 15 colores y el transparente (T cambia el tipo).
+MSG_144
+its colours, the file's (on a screen of the program's own)
+; sus colores, los del fichero (en una pantalla propia del programa)
+MSG_145
+its colours, the file's, in the screen's palette (colour 0, the transparent one, is the background)
+; sus colores, los del fichero, en la paleta de la pantalla (el 0, el transparente, es el fondo)
+MSG_870
+not fixed width
+; no es de ancho fijo
+MSG_1001
+Scenes
+; Escenas
+MSG_1002
+Scene
+; Escena
+MSG_1003
+New
+; Nueva
+MSG_1004
+Open...
+; Abrir...
+MSG_1005
+Save
+; Guardar
+MSG_1006
+Save as...
+; Guardar como...
+MSG_1007
+Revert to saved
+; Volver a lo guardado
+MSG_1008
+Close tab
+; Cerrar pestaña
+MSG_1009
+Quit Forja
+; Salir de Forja
+MSG_1010
+Edit
+; Editar
+MSG_1011
+Node
+; Nodo
+MSG_1012
+View
+; Ver
+MSG_1013
+Game
+; Juego
+MSG_1014
+Window
+; Ventana
+MSG_1015
+Forja
+; Forja
+MSG_1020
+Undo
+; Deshacer
+MSG_1021
+Redo
+; Rehacer
+MSG_1022
+Copy node
+; Copiar nodo
+MSG_1023
+Cut node
+; Cortar nodo
+MSG_1024
+Paste node
+; Pegar nodo
+MSG_1025
+Duplicate (D)
+; Duplicar (D)
+MSG_1026
+Remove (Del)
+; Quitar (Supr)
+MSG_1027
+Add child... (A)
+; Añadir hijo... (A)
+MSG_1028
+Add sibling... (Shift A)
+; Añadir hermano... (Mayús A)
+MSG_1029
+Put another scene inside... (I)
+; Poner otra escena dentro... (I)
+MSG_1030
+Tree
+; Árbol
+MSG_1031
+Insp.
+; Insp.
+MSG_1032
+Rename (F2)
+; Renombrar (F2)
+MSG_1033
+Up (Alt up)
+; Subir (Alt arriba)
+MSG_1034
+Down (Alt down)
+; Bajar (Alt abajo)
+MSG_1035
+Out of the parent (Alt left)
+; Sacar del padre (Alt izquierda)
+MSG_1036
+Into the one before (Alt right)
+; Meter en el de antes (Alt derecha)
+MSG_1037
+Next warning (F8)
+; Siguiente aviso (F8)
+MSG_1038
+Grid (G)
+; Rejilla (G)
+MSG_1039
+Snap (S)
+; Imán (S)
+MSG_1040
+Select
+; Elegir
+MSG_1041
+Move
+; Mover
+MSG_1042
+Rotate
+; Girar
+MSG_1043
+Scale
+; Escalar
+MSG_1044
+Grid
+; Rejilla
+MSG_1045
+Snap S
+; Imán S
+MSG_1046
+All
+; Todas
+MSG_1047
+Layer: 
+; Capa: 
+MSG_1048
+Play F5
+; Jugar F5
+MSG_1049
+Test F6
+; Probar F6
+MSG_1050
+Search (/)
+; Buscar (/)
+MSG_1051
++ Node
+; + Nodo
+MSG_1052
+Scene
+; Escena
+MSG_1053
+Remove
+; Quitar
+MSG_1054
+No node matches the search.
+; Ningún nodo casa con la búsqueda.
+MSG_1060
+scene inside
+; escena de dentro
+MSG_1061
+Prop.
+; Prop.
+MSG_1062
+Beh.
+; Comp.
+MSG_1063
+Events
+; Event.
+MSG_1064
+Script
+; Script
+MSG_1065
++ Behaviour
+; + Comportamiento
+MSG_1066
+Pick
+; Elegir
+MSG_1070
+Boxes
+; Cajas
+MSG_1071
+Approx.
+; Aprox.
+MSG_1072
+True
+; Fiel
+MSG_1073
+%1 warnings (F8)
+; %1 avisos (F8)
+MSG_1074
+1 warning (F8)
+; 1 aviso (F8)
+MSG_1080
+Add node to \"%1\"
+; Añadir nodo a \"%1\"
+MSG_1081
+Add behaviour to \"%1\"
+; Añadir comportamiento a \"%1\"
+MSG_1082
+Add (Return)
+; Añadir (Return)
+MSG_1083
+Cancel (Esc)
+; Cancelar (Esc)
+MSG_1084
+Written in JSON (advanced). Return sets it, Esc leaves it.
+; Se escribe en JSON (avanzado). Return lo pone, Esc lo deja.
+MSG_1085
+What do you want %1 to do?
+; ¿Qué quieres que haga %1?
+MSG_1086
+Nothing yet
+; Nada todavía
+MSG_1087
+A behaviour moves it without writing code. Change or remove it on the Beh. page of the inspector. (ENV:Forja/escenas_preguntar = 0: do not ask)
+; Un comportamiento lo mueve sin escribir código. Se cambia o se quita en la página Comp. del inspector. (ENV:Forja/escenas_preguntar = 0: no preguntar)
+MSG_1090
+An Amiga sprite does not rotate: draw the rotated frames in the sprite editor. Rotate comes with the nodes that rotate (and 3D).
+; Un sprite del Amiga no gira: dibuja los fotogramas girados en el editor de sprites. Girar llega con los nodos que giran (y el 3D).
+MSG_1091
+Fragua does not scale sprites: draw them at their size. A collision shape or an area is sized in its inspector.
+; Fragua no escala los sprites: dibújalos del tamaño que van. Una forma de choque o un área se ajustan en su inspector.
+MSG_1092
+move %1
+; mover %1
+MSG_1093
+Layer: all.
+; Capa: todas.
+MSG_1094
+Layer %1: the others are dimmed and cannot be selected.
+; Capa %1: las demás se ven en tenue y no se eligen.
+MSG_1095
+Snap: when moving, the origin falls on the grid of %1 (Ctrl while dragging swaps it for a moment).
+; Imán: al mover, el origen cae en la rejilla de %1 (Ctrl al arrastrar lo cambia un momento).
+MSG_1096
+Snap off: it moves pixel by pixel.
+; Imán quitado: se mueve de píxel en píxel.
+MSG_1097
+View quality: %1.
+; Calidad de la vista: %1.
+MSG_1098
+The root does not move: it is the origin of the scene.
+; La raíz no se mueve: es el origen de la escena.
+MSG_1100
+Scenes: Fragua's API is missing (fragua.json next to the editor, or fragua/api/fragua.json in the project).
+; Escenas: no encuentro la API de Fragua (fragua.json junto al editor, o fragua/api/fragua.json en el proyecto).
+MSG_1101
+Opened. There are warnings: F8 goes to the first one.
+; Abierta. Hay avisos: F8 lleva al primero.
+MSG_1102
+Scene
+; Escena
+MSG_1103
+unnamed
+; sin nombre
+MSG_1104
+New scene: A adds a node. When saved, the root takes the name of the file.
+; Escena nueva: A añade un nodo. Al guardarla, la raíz toma el nombre del fichero.
+MSG_1105
+Saved: 
+; Guardada: 
+MSG_1106
+Save 
+; Guardar 
+MSG_1107
+Unsaved changes
+; Cambios sin guardar
+MSG_1108
+ has unsaved changes.
+;  tiene cambios sin guardar.
+MSG_1109
+_Save|_Discard|_Cancel
+; _Guardar|_Descartar|_Cancelar
+MSG_1110
+revert to saved
+; volver a lo guardado
+MSG_1120
+Fragua's Escena command is missing (next to the editor or in C:): without it the scene cannot be turned into Dash.
+; Falta la orden Escena de Fragua (junto al editor o en C:): sin ella no se puede pasar la escena a Dash.
+MSG_1121
+%1 cannot be turned into Dash: %2
+; %1 no se puede pasar a Dash: %2
+MSG_1122
+It is already running: Amiga-. in Forja stops it.
+; Ya está en marcha: Amiga-. en Forja lo para.
+MSG_1123
+It cannot play unsaved: the scene is turned into Dash from the disk.
+; Sin guardar no se puede jugar: la escena se convierte a Dash desde el disco.
+MSG_1125
+Forja is busy: it is already compiling or running.
+; Forja está ocupada: ya compila o ejecuta.
+MSG_1126
+There is no program to play: the scene's drawer needs a .dash with Main (main.dash) that calls it with run(scene_...()).
+; No hay programa que jugar: hace falta un .dash con Main en el cajón de la escena (main.dash), que la llame con run(scene_...()).
+MSG_1127
+Compiling...
+; Compilando...
+MSG_1128
+Playing. When you quit the game, you come back here as it was.
+; Jugando. Al salir del juego, vuelves aquí tal como estaba.
+MSG_1129
+You played %1 s.
+; Jugaste %1 s.
+MSG_1130
+It does not compile: %1 errors. They are in Forja (Window > Forja), at their line.
+; No compila: %1 errores. Están en Forja (Ventana > Forja), en su línea.
+MSG_1131
+It did not get to play: look at Forja's output.
+; No llegó a jugarse: mira la salida de Forja.
+MSG_1132
+To test the scene alone the editor needs Fragua: no .dash in the drawer imports fragua.dash.
+; Para probar la escena sola hace falta saber dónde está Fragua: ningún .dash del cajón importa fragua.dash.
+MSG_1133
+The scene uses the script %1, which is in no .dash of its drawer.
+; La escena usa el script %1, que no está en ningún .dash de su cajón.
+MSG_1134
+The scene uses the script %1, which is next to the game's Main: to test it alone, move it to a .dash of its own (scripts.dash). F5 plays the whole game.
+; La escena usa el script %1, que está junto al Main del juego: para probarla sola, pásalo a un .dash aparte (scripts.dash). F5 juega el juego entero.
+MSG_1135
+%1 cannot be written.
+; No se puede escribir %1.
+MSG_1140
+Quality: Boxes, Approx., True (K)
+; Calidad: Cajas, Aprox., Fiel (K)
+MSG_1141
+Collision shapes (F)
+; Formas de choque (F)
+MSG_1142
+Zoom in (+)
+; Acercar (+)
+MSG_1143
+Zoom out (-)
+; Alejar (-)
+MSG_1144
+The whole scene (0)
+; La escena entera (0)
+MSG_1145
+Layout by the screen
+; Disposición según la pantalla
+MSG_1146
+Small layout
+; Disposición pequeña
+MSG_1147
+Large layout
+; Disposición grande
+MSG_1148
+Play (F5)
+; Jugar (F5)
+MSG_1149
+Test this scene (F6)
+; Probar esta escena (F6)
+MSG_1150
+Select (Q): click selects; dragging the selected one moves it
+; Elegir (Q): clic elige; arrastrar el elegido lo mueve
+MSG_1151
+Move (W): dragging moves the selected one even when clicking outside
+; Mover (W): arrastrar mueve el elegido aunque se pinche fuera
+MSG_1152
+Rotate (E): not in 2D (an Amiga sprite does not rotate)
+; Girar (E): no en 2D (un sprite del Amiga no gira)
+MSG_1153
+Scale (R): not in 2D (Fragua does not scale sprites)
+; Escalar (R): no en 2D (Fragua no escala los sprites)
+MSG_1154
+Grid (G): shown or not
+; Rejilla (G): se ve o no
+MSG_1155
+Snap (S): when moving, the origin falls on the grid; Ctrl while dragging swaps it for a moment
+; Imán (S): al mover, el origen cae en la rejilla; Ctrl al arrastrar lo cambia un momento
+MSG_1156
+Layer: shows all or one (the others dimmed and not selectable)
+; Capa: enseña todas o una (las demás, en tenue y sin elegirse)
+MSG_1157
+Zoom (+ and -; 1, 2, 4; 0 the whole scene)
+; Zoom (+ y -; 1, 2, 4; 0 la escena entera)
+MSG_1158
+Play (F5): saves, turns the scenes into Dash and plays the drawer's program
+; Jugar (F5): guarda, pasa las escenas a Dash y juega el programa del cajón
+MSG_1159
+Test this scene (F6)
+; Probar esta escena (F6)
+MSG_1160
+Add a child node to the selected one (A; Shift: sibling)
+; Añadir un nodo hijo del elegido (A; Mayúsculas: hermano)
+MSG_1161
+Put another scene inside (I)
+; Poner otra escena dentro (I)
+MSG_1162
+Remove the selected node (Del; Amiga-Z puts it back)
+; Quitar el nodo elegido (Supr; Amiga-Z lo vuelve a poner)
+MSG_1163
+Search (/): by name, t:type or g:group
+; Buscar (/): por nombre, t:tipo o g:grupo
+MSG_1164
+S script, C behaviours, E events, ! warning, o hidden, # locked. Click: hide (H); Shift: lock (L)
+; S script, C comportamientos, E eventos, ! aviso, o oculto, # bloqueado. Clic: ocultar (H); Mayúsculas: bloquear (L)
+MSG_1165
+* not the default value: a click restores it
+; * no es el valor de fábrica: un clic lo devuelve
+MSG_1166
+Tab: tree, inspector or resources; Space: the view full width
+; Tab: árbol, inspector o recursos; Espacio: la vista a todo el ancho
+MSG_1167
+F8: to the next warning
+; F8: al siguiente aviso
+MSG_1168
+Put in the middle of the view, inside the selected node (Return)
+; Poner en el centro de la vista, dentro del nodo elegido (Return)
+MSG_1169
+Open it in its editor: Sprites, Maps or this one
+; Abrirlo en su editor: Sprites, Mapas o este
+MSG_1170
+Undone: 
+; Deshecho: 
+MSG_1171
+Redone: 
+; Rehecho: 
+MSG_1172
+Nothing to undo.
+; No hay nada que deshacer.
+MSG_1180
+Scenes: MUI does not open.
+; Escenas: no se puede abrir MUI.
+MSG_1300
+Not a scene: not a JSON object.
+; No es una escena: no es un objeto JSON.
+MSG_1301
+Not a Fragua scene (it lacks \"fragua\": 1), or it is from a newer version.
+; No es una escena de Fragua (le falta \"fragua\": 1), o es de una versión más nueva.
+MSG_1302
+The scene has no root node (\"root\").
+; La escena no tiene nodo raíz (\"root\").
+MSG_1303
+%1 cannot be read.
+; No se puede leer %1.
+MSG_1304
+The file has an unresolved git conflict: it cannot be opened as a scene. Open it as text in Forja.
+; El fichero tiene un conflicto de git sin resolver: no se puede abrir como escena. Ábrelo como texto en Forja.
+MSG_1305
+Not valid JSON: %1
+; No es JSON válido: %1
+MSG_1306
+%1 cannot be written (disk full or protected?). The scene on the disk is as it was.
+; No se puede escribir %1 (¿disco lleno o protegido?). La escena del disco sigue como estaba.
+MSG_1307
+%1 cannot be changed: is it protected?
+; No se puede cambiar %1: ¿está protegido?
+MSG_1308
+The undo stack is full: the oldest steps are forgotten.
+; La pila de deshacer está llena: se olvidan los pasos más viejos.
+MSG_1400
+name
+; nombre
+MSG_1401
+scene
+; escena
+MSG_1402
+Groups
+; Grupos
+MSG_1403
+groups
+; grupos
+MSG_1404
+No behaviours.
+; Sin comportamientos.
+MSG_1405
+No events.
+; Sin eventos.
+MSG_1406
+The event sheet comes in phase 5: today they are shown here and changed in the file.
+; La hoja de eventos llega en la fase 5: hoy se ven aquí y se cambian en el fichero.
+MSG_1407
+script
+; script
+MSG_1408
+The name of a game struct that fulfils Script (Player, Enemy). Its code goes in a .dash of yours: Forja does not touch it.
+; El nombre de un struct del juego que cumple Script (Player, Enemy). Su código va en un .dash tuyo: Forja no lo toca.
+MSG_1410
+change %1 of %2
+; cambiar %1 de %2
+MSG_1411
+A node needs a name.
+; Un nodo necesita nombre.
+MSG_1412
+A name has no \"/\": it separates the nodes in paths.
+; Un nombre no lleva \"/\": separa los nodos en las rutas.
+MSG_1413
+rename %1 to %2
+; renombrar %1 a %2
+MSG_1414
+There is already a sibling with that name: it is called %1.
+; Ya hay un hermano con ese nombre: se llama %1.
+MSG_1415
+The script is the name of a Dash struct: letters, digits and _, no spaces.
+; El script es el nombre de un struct de Dash: letras, cifras y _, sin espacios.
+MSG_1416
+An instance needs its scene (.escena).
+; Una instancia necesita su escena (.escena).
+MSG_1417
+That is not a whole number.
+; Eso no es un número entero.
+MSG_1418
+Out of range: it stays at %1.
+; Fuera de rango: se queda en %1.
+MSG_1419
+That is not a number (with a point for decimals: 2.5).
+; Eso no es un número (con punto para los decimales: 2.5).
+MSG_1420
+%1 whole numbers separated by spaces are expected.
+; Se esperan %1 números enteros separados por espacios.
+MSG_1421
+A JSON object is expected: {\"walk\": {\"frames\": [0, 1], \"speed\": 8}}
+; Se espera un objeto JSON: {\"walk\": {\"frames\": [0, 1], \"speed\": 8}}
+MSG_1422
+restore %1 of %2 to the default
+; devolver %1 de %2 al de fábrica
+MSG_1500
+%1 without a collision shape: it will collide with nothing.
+; %1 sin forma de choque: no chocará con nada.
+MSG_1501
+Add a box
+; Añadir una caja
+MSG_1502
+No picture: it will not be seen.
+; Sin imagen: no se verá.
+MSG_1503
+Pick a picture...
+; Elegir imagen...
+MSG_1504
+The file %1 is missing (or it is not an IFF that can be read).
+; Falta el fichero %1 (o no es un IFF que se pueda leer).
+MSG_1505
+Find...
+; Buscar...
+MSG_1506
+At start it plays the animation %1, which it does not have.
+; Al empezar pone la animación %1, que no tiene.
+MSG_1507
+Play none
+; No poner ninguna
+MSG_1508
+No map (.fmap): it will not be seen.
+; Sin mapa (.fmap): no se verá.
+MSG_1509
+Pick a map...
+; Elegir mapa...
+MSG_1510
+The camera follows no node: it stays still.
+; La cámara no sigue a ningún nodo: se queda quieta.
+MSG_1511
+Pick a node
+; Elegir nodo
+MSG_1512
+The camera follows %1, which is not in the scene.
+; La cámara sigue a %1, que no está en la escena.
+MSG_1513
+This shape belongs to no body or area: it does nothing. Move it into one (Alt + arrows).
+; Esta forma no es de ningún cuerpo ni área: no hace nada. Muévela dentro de uno (Alt + flechas).
+MSG_1514
+The scene %1 is missing.
+; Falta la escena %1.
+MSG_1515
+Fragua has no %1 nodes: it is kept as it is, but it cannot be played.
+; Fragua no tiene nodos %1: se guarda tal cual, pero no se puede jugar.
+MSG_1520
+add a box to %1
+; añadir una caja a %1
+MSG_1521
+Done: a box the size of its picture (or 16 x 16). It is adjusted in its inspector.
+; Hecho: una caja del tamaño de su imagen (o de 16 x 16). Se ajusta en su inspector.
+MSG_1522
+remove the starting animation of %1
+; quitar la animación de partida de %1
+MSG_1523
+There are no warnings in this scene.
+; No hay avisos en esta escena.
+MSG_1530
+add %1
+; añadir %1
+MSG_1531
+Added: %1. F2 renames it.
+; Añadido: %1. F2 le cambia el nombre.
+MSG_1532
+Save the scene first: the scenes inside are named from its drawer.
+; Guarda la escena primero: las escenas de dentro se nombran desde su cajón.
+MSG_1533
+Scene to put inside
+; Escena que se pone dentro
+MSG_1534
+A scene cannot be inside itself.
+; Una escena no puede estar dentro de sí misma.
+MSG_1535
+put the scene %1
+; poner la escena %1
+MSG_1540
+The root is not removed: it is the scene. To start from scratch, Scene > New.
+; La raíz no se quita: es la escena. Para empezar de cero, Escena > Nueva.
+MSG_1541
+remove %1
+; quitar %1
+MSG_1542
+Removed %1 (Amiga-Z puts it back).
+; Quitado %1 (Amiga-Z lo vuelve a poner).
+MSG_1543
+The root is not duplicated: pick a node inside.
+; La raíz no se duplica: elige un nodo de dentro.
+MSG_1544
+duplicate %1
+; duplicar %1
+MSG_1545
+Duplicated: %1.
+; Duplicado: %1.
+MSG_1546
+Copied %1: Amiga-V pastes it inside the selected node.
+; Copiado %1: Amiga-V lo pega dentro del nodo elegido.
+MSG_1547
+No node has been copied.
+; No hay ningún nodo copiado.
+MSG_1548
+paste %1
+; pegar %1
+MSG_1549
+move %1 in the tree
+; mover %1 en el árbol
+MSG_1550
+It is already at the top: the scene has a single root.
+; Ya está en lo más alto: la escena tiene una sola raíz.
+MSG_1551
+It has no sibling before to go into.
+; No tiene un hermano antes en el que meterse.
+MSG_1552
+A scene inside takes no children: open it to change it.
+; Una escena de dentro no admite hijos: ábrela para cambiarla.
+MSG_1560
+Click the node (in the tree or in the view). Esc changes nothing.
+; Haz clic en el nodo (en el árbol o en la vista). Esc no cambia nada.
+MSG_1561
+%1 follows %2.
+; %1 sigue a %2.
+MSG_1570
+File
+; Fichero
+MSG_1571
+Picture (IFF of the sprite editor)
+; Imagen (IFF del editor de sprites)
+MSG_1572
+Sound (8SVX)
+; Sonido (8SVX)
+MSG_1573
+Music (MOD)
+; Música (MOD)
+MSG_1574
+Map (.fmap of the map editor)
+; Mapa (.fmap del editor de mapas)
+MSG_1575
+Scene
+; Escena
+MSG_1576
+The scene has not been saved: the path goes whole. When you save it in the same drawer, set it again.
+; La escena no se ha guardado: la ruta va entera. Al guardarla en el mismo cajón, ponla otra vez.
+MSG_1590
+add %1 to %2
+; añadir %1 a %2
+MSG_1591
+%1 has %2: its properties, below.
+; %1 tiene %2: sus propiedades, aquí debajo.
+MSG_1592
+change the order of the behaviours of %1
+; cambiar el orden de los comportamientos de %1
+MSG_1593
+remove %1 from %2
+; quitar %1 de %2
+MSG_1594
+Removed %1 (Amiga-Z puts it back).
+; Quitado %1 (Amiga-Z lo vuelve a poner).
+MSG_1600
+tiles
+; tiles
+MSG_1610
+Save the scene: the resources are the files of its drawer.
+; Guarda la escena: los recursos son los ficheros de su cajón.
+MSG_1611
+Pict.
+; Imág.
+MSG_1612
+Maps
+; Mapas
+MSG_1613
+Snd.
+; Son.
+MSG_1614
+Scn.
+; Esc.
+MSG_1615
+Put
+; Poner
+MSG_1616
+Edit
+; Editar
+MSG_1617
+No files of this kind in the scene's drawer.
+; No hay ficheros de esta clase en el cajón de la escena.
+MSG_1618
+put %1
+; poner %1
+MSG_1619
+Put %1 in %2.
+; Puesto %1 en %2.
+MSG_1620
+Sounds have no editor in Forja.
+; Los sonidos no tienen editor en Forja.
+MSG_1621
+Forja does not open %1: is the Sprites or Maps extension active?
+; Forja no abre %1: ¿está activa la extensión Sprites o Mapas?
+MSG_1622
+%1, in its editor: when you save it there, the view paints it again.
+; %1, en su editor: al guardarlo allí, la vista lo pinta otra vez.
+MSG_1630
+Res.
+; Rec.

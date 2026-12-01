@@ -1,0 +1,98 @@
+# Escenas: los recursos (docs/ESCENAS_UX.md, 2.8). Una página por clase: Imágenes, Mapas, Sonidos y Escenas. Lista lo
+# que hay en el cajón de la escena: no hay "importar", un fichero del cajón es un recurso. Return (o Poner) lo pone en
+# el centro de la vista como el nodo que toca: una imagen, un Sprite2D; un mapa, un TileMap; un sonido, un
+# AudioPlayer; una escena, una instancia. Editar lo abre en su editor (Sprites, Mapas o este).
+
+const RC_IMAGENES = 0
+const RC_MAPAS = 1
+const RC_SONIDOS = 2
+const RC_ESCENAS = 3
+
+var rc_pagina: Int = 0
+var rc_lista: [String] = []      # los nombres de los ficheros (desde el cajón de la escena)
+var rc_sel: Int = 0
+var rc_desde: Int = 0
+var rc_cajon: String = "-"       # de qué cajón y página es la lista (para no leerla en cada dibujo)
+var rc_leida_pagina: Int = -1
+
+func rc_es_de(nombre: String, pagina: Int) -> Bool
+    n = str_lower(nombre)
+    if pagina == RC_IMAGENES
+        return str_ends(n, ".iff") or str_ends(n, ".ilbm") or str_ends(n, ".lbm") or str_ends(n, ".brush") or str_ends(n, ".bob") or str_ends(n, ".spr")
+    elif pagina == RC_MAPAS
+        return str_ends(n, ".fmap")
+    elif pagina == RC_SONIDOS
+        return str_ends(n, ".8svx") or str_ends(n, ".snd") or str_ends(n, ".mod")
+    end
+    return str_ends(n, ".escena")
+end
+
+# Lee otra vez la lista (al cambiar de página, de escena o al guardarse un fichero)
+func rc_olvidar()
+    rc_cajon = "-"
+end
+
+func rc_leer(cajon: String, propia: String)
+    if cajon == rc_cajon and rc_leida_pagina == rc_pagina
+        return
+    end
+    rc_cajon = cajon
+    rc_leida_pagina = rc_pagina
+    rc_lista.clear()
+    n = dir_read(cajon)
+    var nombres: [String] = []
+    var dirs: [Bool] = []
+    i = 0
+    while i < n
+        nombres.push(dir_entry_name(i))
+        dirs.push(dir_entry_is_dir(i))
+        i = i + 1
+    end
+    i = 0
+    while i < nombres.length
+        if not dirs[i] and rc_es_de(nombres[i], rc_pagina) and str_lower(nombres[i]) != str_lower(propia)
+            rc_lista.push(nombres[i])
+        end
+        i = i + 1
+    end
+    # y un cajón más abajo (graficos/, sonidos/...)
+    i = 0
+    while i < nombres.length
+        if dirs[i]
+            sub = nombres[i]
+            m = dir_read(cajon + sub)
+            k = 0
+            while k < m
+                if not dir_entry_is_dir(k) and rc_es_de(dir_entry_name(k), rc_pagina)
+                    rc_lista.push(sub + "/" + dir_entry_name(k))
+                end
+                k = k + 1
+            end
+        end
+        i = i + 1
+    end
+    if rc_sel >= rc_lista.length
+        rc_sel = 0
+    end
+end
+
+# El dato de una fila: "32x32 x6", "40x16 tiles", "12 K", "5 nodos"
+func rc_dato(e: Escena, nombre: String) -> String
+    ruta = es_absoluta(e, nombre)
+    if rc_pagina == RC_IMAGENES
+        im = vs_imagen(ruta)
+        if im.s == nil
+            return "?"
+        end
+        return "#{im.s.ancho}x#{im.s.alto} x#{im.s.fotos.length}"
+    elif rc_pagina == RC_MAPAS
+        m = vs_mapa(ruta)
+        if m == nil
+            return "?"
+        end
+        return "#{m.ancho}x#{m.alto} " + tr(1600, "tiles")
+    elif rc_pagina == RC_SONIDOS
+        return "#{(file_size(ruta) + 1023) / 1024} K"
+    end
+    return ""
+end
