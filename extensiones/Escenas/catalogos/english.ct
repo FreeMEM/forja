@@ -164,6 +164,27 @@ its colours, the file's (on a screen of the program's own)
 MSG_145
 its colours, the file's, in the screen's palette (colour 0, the transparent one, is the background)
 ; sus colores, los del fichero, en la paleta de la pantalla (el 0, el transparente, es el fondo)
+MSG_300
+A hardware sprite has no room for the LED palette (16 colours): T turns it into an attached sprite or a BOB.
+; Un sprite de hardware no tiene sitio para la paleta LED (16 colores): T lo pasa a acoplado o a BOB.
+MSG_301
+LED palette: colour 0 black and 5 colours with 3 tones (glow, lit and core), those of Fragua's led_palette.
+; Paleta LED: el 0 negro y 5 colores con 3 tonos (halo, encendido y centro), los de led_palette de Fragua.
+MSG_302
+Normal
+; Normal
+MSG_303
+Neon
+; Neón
+MSG_304
+LED
+; LED
+MSG_305
+LED palette
+; Paleta LED
+MSG_306
+brush %1
+; pincel %1
 MSG_870
 not fixed width
 ; no es de ancho fijo
@@ -881,3 +902,57 @@ MSG_1622
 MSG_1630
 Res.
 ; Rec.
+MSG_1640
+Game settings...
+; Ajustes del juego...
+MSG_1641
+Save the scene first: the settings go in its drawer (juego.fragua).
+; Guarda antes la escena: los ajustes van en su cajón (juego.fragua).
+MSG_1642
+Game settings
+; Ajustes del juego
+MSG_1643
+Screen
+; Pantalla
+MSG_1644
+Normal
+; Normal
+MSG_1645
+Hardware scroll
+; Scroll de hardware
+MSG_1646
+A 320 x 256 screen that is drawn whole at once.
+; Una pantalla de 320 x 256 que se dibuja entera de una vez.
+MSG_1647
+The map, however long, is crossed pixel by pixel (open_scroll_screen). The score bar, below.
+; El mapa, tan largo como sea, se recorre píxel a píxel (open_scroll_screen). El marcador, debajo.
+MSG_1648
+Palette
+; Paleta
+MSG_1649
+From a file
+; La de un fichero
+MSG_1650
+From %1
+; La de %1
+MSG_1651
+LED
+; LED
+MSG_1652
+The colours of the file main.dash sets (an IFF: the tileset).
+; Los colores del fichero que pone main.dash (un IFF: el tileset).
+MSG_1653
+Black and five colours of three tones (glow, lit and core): those of the LED palette of Sprites and Maps.
+; Negro y cinco colores de tres tonos (halo, encendido y centro): los de la paleta LED de Sprites y Mapas.
+MSG_1654
+OK (Return)
+; Aceptar (Return)
+MSG_1655
+%1 does not open its screen with open_screen: call game_screen(\"title\") from juego.dash yourself.
+; %1 no abre la pantalla con open_screen: llama tú a game_screen(\"título\") de juego.dash.
+MSG_1656
+Settings saved in juego.fragua and juego.dash; %1 now opens the screen with game_screen (Amiga-Z in Forja undoes it).
+; Ajustes guardados en juego.fragua y juego.dash; %1 abre ahora la pantalla con game_screen (Amiga-Z en Forja lo deshace).
+MSG_1657
+Settings saved in juego.fragua and juego.dash (game_screen).
+; Ajustes guardados en juego.fragua y juego.dash (game_screen).

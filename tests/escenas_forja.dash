@@ -297,7 +297,7 @@ Main
         end
     end
     if n < 600
-        # un Body2D: nace con su forma de choque y pregunta qué hace; Vehicle (la moto)
+        # un Body2D: nace con su forma de choque y pregunta qué hace; Motorbike (la moto)
         activar_titulo("Escenas")
         tecla(0x45, 0)
         nodos = Int(estado(2))
@@ -309,7 +309,7 @@ Main
         captura("que_hace")
         tecla(0x4D, 0)
         tecla(T_RETURN, 0)
-        ver("Vehicle: la página de comportamientos", hasta_estado(9, "1"), quieto()[0])
+        ver("Motorbike: la página de comportamientos", hasta_estado(9, "1"), quieto()[0])
         if estado(6) == "1"
             tecla(T_TAB, 0)
             hasta_estado(7, "1")

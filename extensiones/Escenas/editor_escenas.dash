@@ -22,6 +22,7 @@ import "ui.dash"
 import "vista.dash"
 import "inspector.dash"
 import "recursos.dash"
+import "ajustes.dash"
 
 # --- Los eventos de la ventana ---
 const EV_LIENZO = 1
@@ -64,6 +65,7 @@ const EV_DISP_GRANDE = 49
 const EV_JUGAR = 50
 const EV_PROBAR = 51
 const EV_AVISO = 52
+const EV_AJUSTES = 53
 const EV_FORJA = 60
 
 # --- Las acciones de los botones del lienzo ---
@@ -104,6 +106,8 @@ const A_AVISO = 20000
 const A_COMP_QUITAR = 21000
 const A_COMP_SUBIR = 22000
 const A_COMP_BAJAR = 23000
+const A_AJ_PANTALLA = 29980     # + 0 normal, 1 scroll
+const A_AJ_PALETA = 29982       # + 0 la del fichero, 1 LED
 const A_LISTA_SI = 29990
 const A_LISTA_NO = 29991
 const A_LISTA = 30000
@@ -188,7 +192,8 @@ var dibujos: Int = 0             # cuántas veces se ha pintado entero (para las
 var ultimo_clic: Int = -1
 var ultimo_clic_ms: Int = 0
 # la lista de "Añadir nodo" y "Añadir comportamiento"
-var ov_modo: String = ""         # "", "nodo" o "comp"
+var ov_modo: String = ""         # "", "nodo", "comp", "que" o "ajustes"
+var aj: Ajustes = nil            # los ajustes del juego que se están cambiando (ov_modo "ajustes")
 var ov_items: [String] = []
 var ov_sel: Int = 0
 var ov_hermano: Bool = false
@@ -976,7 +981,9 @@ func dibujar(x: Int, y: Int, ancho: Int, alto: Int)
         dibujar_inspector(e, z_insp[0], z_insp[1], z_insp[2], z_insp[3])
     end
     dibujar_estado(e)
-    if ov_modo != ""
+    if ov_modo == "ajustes"
+        dibujar_ajustes()
+    elif ov_modo != ""
         dibujar_lista(e)
     end
     arr_hay_marco = false
@@ -1632,7 +1639,7 @@ func filtrar_lista()
     b = str_lower(str_trim(ed_texto))
     var todos: [String] = []
     if ov_modo == "que"
-        for t in ["Platformer", "Vehicle", "EightWay", "Patrol", "Bullet", "Follow", "-"]
+        for t in ["Platformer", "Motorbike", "Vehicle", "EightWay", "Patrol", "Bullet", "Follow", "-"]
             ov_items.push(t)
         end
         return
@@ -1804,6 +1811,149 @@ func dibujar_lista(e: Escena)
     boton(x + w - bw - 8, by, x + w - 9, by + bh - 1, tr(1083, "Cancelar (Esc)"), false, false, A_LISTA_NO)
 end
 
+# --- Los ajustes del juego (ajustes.dash): la pantalla y la paleta, en juego.fragua y juego.dash ---
+
+func abrir_ajustes(e: Escena)
+    if e.ruta == ""
+        avisar(tr(1641, "Guarda antes la escena: los ajustes van en su cajón (juego.fragua)."), 1)
+        return
+    end
+    aj = aj_leer(es_cajon(e.ruta))
+    ov_modo = "ajustes"
+    redibujar()
+end
+
+func dibujar_ajustes()
+    zx = z_todo[0]
+    zy = z_todo[1]
+    zw = z_todo[2]
+    zh = z_todo[3]
+    fh = font_height()
+    bh = fh + 6
+    w = zw - 16
+    if w > 440
+        w = 440
+    end
+    h = fh * 9 + bh * 3 + 30
+    x = zx + (zw - w) / 2
+    y = zy + (zh - h) / 2
+    gfx_pen(tema.fondo)
+    gfx_rect(x, y, x + w - 1, y + h - 1)
+    gfx_pen(tema.acento)
+    gfx_box(x, y, x + w - 1, y + h - 1)
+    bt(x, y, x + w - 1, y + h - 1, A_LISTA_SI - 2)
+    usar_panel(2)
+    gfx_pen(tema.texto)
+    texto_en(x + 8, y + 4, tr(1642, "Ajustes del juego"), w - 16)
+    usar_panel(0)
+    yy = y + 8 + fh
+    bw = (w - 24) / 2
+    gfx_pen(tema.tenue)
+    texto(x + 8, yy, tr(1643, "Pantalla"))
+    yy = yy + fh + 2
+    boton(x + 8, yy, x + 8 + bw - 1, yy + bh - 1, tr(1644, "Normal"), not aj.scroll, false, A_AJ_PANTALLA)
+    boton(x + 16 + bw, yy, x + w - 9, yy + bh - 1, tr(1645, "Scroll de hardware"), aj.scroll, false, A_AJ_PANTALLA + 1)
+    yy = yy + bh + 2
+    d = tr(1646, "Una pantalla de 320 x 256 que se dibuja entera de una vez.")
+    if aj.scroll
+        d = tr(1647, "El mapa, tan largo como sea, se recorre píxel a píxel (open_scroll_screen). El marcador, debajo.")
+    end
+    gfx_pen(tema.tenue)
+    for l in partir(d, w - 16)
+        texto(x + 8, yy, l)
+        yy = yy + fh
+    end
+    yy = yy + 6
+    texto(x + 8, yy, tr(1648, "Paleta"))
+    yy = yy + fh + 2
+    fichero = tr(1649, "La de un fichero")
+    if aj.paleta != ""
+        fichero = hueco(tr(1650, "La de %1"), aj.paleta)
+    end
+    boton(x + 8, yy, x + 8 + bw - 1, yy + bh - 1, fichero, not aj.led, false, A_AJ_PALETA)
+    boton(x + 16 + bw, yy, x + w - 9, yy + bh - 1, tr(1651, "LED"), aj.led, false, A_AJ_PALETA + 1)
+    yy = yy + bh + 2
+    d = tr(1652, "Los colores del fichero que pone main.dash (un IFF: el tileset).")
+    if aj.led
+        d = tr(1653, "Negro y cinco colores de tres tonos (halo, encendido y centro): los de la paleta LED de Sprites y Mapas.")
+    end
+    gfx_pen(tema.tenue)
+    for l in partir(d, w - 16)
+        texto(x + 8, yy, l)
+        yy = yy + fh
+    end
+    by = y + h - bh - 6
+    bw2 = font_text_width(tr(1654, "Aceptar (Return)")) + 16
+    boton(x + w - 2 * bw2 - 14, by, x + w - bw2 - 14, by + bh - 1, tr(1654, "Aceptar (Return)"), true, false, A_LISTA_SI)
+    boton(x + w - bw2 - 8, by, x + w - 9, by + bh - 1, tr(1083, "Cancelar (Esc)"), false, false, A_LISTA_NO)
+end
+
+# El programa del juego en el cajón: el .dash con Main que no es la prueba de F6 ("" si no hay)
+func programa_de(cajon: String) -> String
+    n = dir_read(cajon)
+    var nombres: [String] = []
+    i = 0
+    while i < n
+        nombres.push(dir_entry_name(i))
+        i = i + 1
+    end
+    for nom in nombres
+        b = str_lower(nom)
+        if str_ends(b, ".dash") and b != "prueba_escena.dash" and b != "juego.dash"
+            t = file_read_text(cajon + nom)
+            if t != nil and (str_starts(t, "Main") or str_contains(t, "\nMain"))
+                return cajon + nom
+            end
+        end
+    end
+    return ""
+end
+
+# Guarda los ajustes (juego.fragua), escribe juego.dash y, si main.dash aún abre la pantalla él mismo, lo cambia (en
+# Forja, que lo abre: se ve el cambio y se deshace con Amiga-Z) para que la abra con game_screen
+func aplicar_ajustes(e: Escena)
+    cajon = es_cajon(e.ruta)
+    prog = programa_de(cajon)
+    if prog == ""
+        avisar(tr(1126, "No hay programa que jugar: hace falta un .dash con Main en el cajón de la escena (main.dash), que la llame con run(scene_...())."), 1)
+        return
+    end
+    if forja_orden("ABIERTO " + prog) != "1"
+        forja_abrir(prog, 1)
+    end
+    t = forja_texto(prog)
+    imp = ""
+    for l in str_split(t, "\n")
+        if imp == "" and str_starts(l, "import \"") and str_ends(str_trim(l), "fragua.dash\"")
+            imp = str_trim(l)
+        end
+    end
+    if imp == ""
+        avisar(tr(1132, "Para probar la escena sola hace falta saber dónde está Fragua: ningún .dash del cajón importa fragua.dash."), 1)
+        return
+    end
+    cambia_main = not str_contains(t, "game_screen(")
+    nuevo = ""
+    if cambia_main
+        nuevo = aj_adaptar(t, aj)
+        if nuevo == ""
+            avisar(hueco(tr(1655, "%1 no abre la pantalla con open_screen: llama tú a game_screen(\"título\") de juego.dash."), es_base(prog)), 1)
+            cambia_main = false
+        end
+    end
+    if not aj_escribir(cajon, aj, imp)
+        avisar(hueco(tr(1135, "No se puede escribir %1."), cajon + "juego.dash"), 1)
+        return
+    end
+    if cambia_main
+        lineas = str_split(t, "\n").length
+        forja_cambiar(prog, 1, lineas, nuevo)
+        avisar(hueco(tr(1656, "Ajustes guardados en juego.fragua y juego.dash; %1 abre ahora la pantalla con game_screen (Amiga-Z en Forja lo deshace)."), es_base(prog)), 2)
+    else
+        avisar(tr(1657, "Ajustes guardados en juego.fragua y juego.dash (game_screen)."), 2)
+    end
+end
+
 # Si en la fila k empiezan los "Más..." (tras los corrientes)
 func b_mas(k: Int, corrientes: [String]) -> Bool
     return k == corrientes.length
@@ -1811,8 +1961,14 @@ end
 
 func aceptar_lista()
     e = actual()
-    if e == nil or ov_sel >= ov_items.length
+    if e == nil or (ov_sel >= ov_items.length and ov_modo != "ajustes")
         cerrar_lista()
+        return
+    end
+    if ov_modo == "ajustes"
+        ov_modo = ""
+        aplicar_ajustes(e)
+        redibujar()
         return
     end
     t = ov_items[ov_sel]
@@ -2195,6 +2351,20 @@ func clic(e: Escena, mx: Int, my: Int, teclas: Int)
         else
             return
         end
+    end
+    if ov_modo == "ajustes"
+        if a == A_AJ_PANTALLA or a == A_AJ_PANTALLA + 1
+            aj.scroll = a == A_AJ_PANTALLA + 1
+            redibujar()
+        elif a == A_AJ_PALETA or a == A_AJ_PALETA + 1
+            aj.led = a == A_AJ_PALETA + 1
+            redibujar()
+        elif a == A_LISTA_SI
+            aceptar_lista()
+        elif a == A_LISTA_NO
+            cerrar_lista()
+        end
+        return
     end
     if ov_modo != ""
         if a >= A_LISTA
@@ -2728,6 +2898,15 @@ end
 
 func tecla(e: Escena, k: Int, letra: String, q: Int)
     l = str_lower(letra)
+    # los ajustes del juego: Return acepta, Esc no
+    if ov_modo == "ajustes"
+        if k == T_ESC
+            cerrar_lista()
+        elif k == T_RETURN or k == 0x43
+            aceptar_lista()
+        end
+        return
+    end
     # la lista de añadir
     if ov_modo != ""
         if k == T_ESC
@@ -3391,11 +3570,19 @@ func programa_prueba(e: Escena) -> String
     for m in modulos
         t = t + "import \"" + m + "\"\n"
     end
+    if file_exists(cajon + "juego.dash")
+        t = t + "import \"juego.dash\"\n"
+    end
     t = t + "import \"" + es_base(es_sin_extension(e.ruta)) + ".dash\"\n\n"
     t = t + "# Esc acaba la prueba\nstruct PruebaEscenaSalir: Script\n    veces: Int = 0\n\n    func ready(n: Node)\n    end\n\n"
     t = t + "    func process(n: Node, delta: Int)\n        if action_just_pressed(\"quit\")\n            quit()\n        end\n    end\n\n"
     t = t + "    func physics_process(n: Node)\n    end\n\n    func on_signal(n: Node, name: String, from: Node, data: Int)\n    end\nend\n\n"
-    t = t + "Main\n    r = " + funcion_escena(e.raiz.nombre) + "()\n    r.add_behavior(PruebaEscenaSalir())\n    run(r)\nend\n"
+    if file_exists(cajon + "juego.dash")
+        # (con los ajustes del juego: su pantalla y su paleta)
+        t = t + "Main\n    s = game_screen(\"" + e.nombre + "\")\n    r = " + funcion_escena(e.raiz.nombre) + "()\n    r.add_behavior(PruebaEscenaSalir())\n    run(r)\nend\n"
+    else
+        t = t + "Main\n    r = " + funcion_escena(e.raiz.nombre) + "()\n    r.add_behavior(PruebaEscenaSalir())\n    run(r)\nend\n"
+    end
     ruta = cajon + "prueba_escena.dash"
     if not file_write_text(ruta, t)
         avisar(hueco(tr(1135, "No se puede escribir %1."), ruta), 1)
@@ -3615,6 +3802,8 @@ func hacer_ventana()
     mui_menu_begin(tr(1013, "Juego"))
     mui_menu_item(tr(1148, "Jugar (F5)"), "E", EV_JUGAR)
     mui_menu_item(tr(1149, "Probar esta escena (F6)"), "", EV_PROBAR)
+    mui_menu_separator()
+    mui_menu_item(tr(1640, "Ajustes del juego..."), "", EV_AJUSTES)
     mui_menu_end()
     mui_menu_begin(tr(1014, "Ventana"))
     mui_menu_item(tr(1015, "Forja"), "", EV_FORJA)
@@ -3919,6 +4108,8 @@ func evento(ev: Int) -> Bool
         jugar(false)
     elif ev == EV_PROBAR
         jugar(true)
+    elif ev == EV_AJUSTES
+        abrir_ajustes(e)
     end
     if escenas.length == 0
         if abierta

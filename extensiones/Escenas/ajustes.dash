@@ -1,0 +1,184 @@
+# Los ajustes del juego (Juego > Ajustes del juego...): la pantalla (normal, o de scroll de hardware para un mapa más
+# ancho que ella) y la paleta (la de un fichero, o la paleta LED de Fragua). Se guardan en juego.fragua (JSON) en el
+# cajón de la escena, y el editor escribe con ellos juego.dash: una función game_screen(title) que abre la pantalla
+# del juego con su paleta y su vista. main.dash (y la prueba de F6) la llaman en vez de open_screen.
+#
+#   a = aj_leer(cajon)
+#   aj_escribir(cajon, a, imp_fragua)        # juego.fragua y juego.dash
+#   nuevo = aj_adaptar(texto_de_main, a)     # main.dash que abre la pantalla con game_screen ("" si no sabe)
+
+import "lib/json.dash"
+
+struct Ajustes
+    scroll: Bool          # pantalla de scroll de hardware (open_scroll_screen): el mapa se recorre píxel a píxel
+    led: Bool             # la paleta LED (led_palette: negro y cinco colores de tres tonos)
+    paleta: String        # sin LED: el fichero de la paleta (un IFF: el tileset, por ejemplo); "" ninguno
+    vista: String         # sin scroll: la vista ("x, y, ancho, alto" de set_view); "" toda la pantalla
+    titulo: String
+end
+
+# Los colores LED de Fragua: los de sp_paleta_led del editor de sprites (verde, cian, rojo, amarillo y rosa)
+const AJ_LED = "0x40FF40, 0x00C8FF, 0xFF3030, 0xFFD000, 0xFF40E0"
+
+func aj_nuevos() -> Ajustes
+    return Ajustes(false, false, "", "", "My game")
+end
+
+func aj_leer(cajon: String) -> Ajustes
+    a = aj_nuevos()
+    t = file_read_text(cajon + "juego.fragua")
+    if t == nil
+        return a
+    end
+    j = json_parse(t)
+    if j == nil
+        return a
+    end
+    a.scroll = json_get_str(j, "screen") == "scroll"
+    a.led = json_get_str(j, "palette") == "led"
+    a.paleta = json_get_str(j, "palette_file")
+    a.vista = json_get_str(j, "view")
+    if json_has(j, "title")
+        a.titulo = utf8_to_latin1(json_get_str(j, "title"))
+    end
+    return a
+end
+
+func _aj_comillas(t: String) -> String
+    return "\"" + str_replace(str_replace(t, "\\", "\\\\"), "\"", "\\\"") + "\""
+end
+
+# El texto de juego.dash (en Latin-1: se escribe en UTF-8)
+func aj_programa(a: Ajustes, imp_fragua: String) -> String
+    t = "# Lo escribe el editor de escenas de Forja con los ajustes del juego (Juego > Ajustes del juego, que se guardan\n"
+    t = t + "# en juego.fragua). Se vuelve a escribir al cambiarlos: tus cambios aquí se pierden.\n\n"
+    t = t + imp_fragua + "\n\n"
+    if a.scroll
+        t = t + "# La pantalla del juego: de scroll de hardware. Enseña 320 x 256 de un bitmap más ancho y la cámara la mueve\n"
+        t = t + "# píxel a píxel por el primer mapa (TileMap), tan largo como sea. El marcador va debajo de la vista.\n"
+    else
+        t = t + "# La pantalla del juego.\n"
+    end
+    t = t + "func game_screen(title: String) -> Screen\n"
+    if a.scroll
+        t = t + "    s = open_scroll_screen(320, 256, 4)\n"
+    else
+        t = t + "    s = open_screen(320, 256, 5, title)\n"
+    end
+    t = t + "    if s == nil\n        return nil\n    end\n"
+    if a.led
+        t = t + "    # la paleta LED: el 0 negro y tres tonos (halo, encendido y centro) de cada color\n"
+        t = t + "    led_palette([" + AJ_LED + "])\n"
+    elif a.paleta != ""
+        t = t + "    s.palette(" + _aj_comillas(a.paleta) + ", 0)\n"
+    end
+    if a.scroll
+        t = t + "    set_view(0, 0, 320, 232)\n"
+        t = t + "    set_hud_color(0)\n"
+    elif a.vista != ""
+        t = t + "    set_view(" + a.vista + ")\n"
+    end
+    t = t + "    return s\nend\n"
+    return t
+end
+
+func aj_escribir(cajon: String, a: Ajustes, imp_fragua: String) -> Bool
+    j = "{\n  \"fragua_game\": 1,\n"
+    pantalla = "normal"
+    if a.scroll
+        pantalla = "scroll"
+    end
+    paleta = "file"
+    if a.led
+        paleta = "led"
+    end
+    j = j + "  \"screen\": \"" + pantalla + "\",\n"
+    j = j + "  \"palette\": \"" + paleta + "\",\n"
+    j = j + "  \"palette_file\": " + _aj_comillas(a.paleta) + ",\n"
+    j = j + "  \"view\": " + _aj_comillas(a.vista) + ",\n"
+    j = j + "  \"title\": " + _aj_comillas(a.titulo) + "\n}\n"
+    if not file_write_text(cajon + "juego.fragua", latin1_to_utf8(j))
+        return false
+    end
+    return file_write_text(cajon + "juego.dash", latin1_to_utf8(aj_programa(a, imp_fragua)))
+end
+
+# Lo de dentro de los paréntesis de la primera llamada a f en la línea l ("" si no hay)
+func _aj_args(l: String, f: String) -> String
+    i = str_find(l, f + "(")
+    if i < 0
+        return ""
+    end
+    r = l[i + f.length + 1:]
+    j = str_find(r, ")")
+    if j < 0
+        return ""
+    end
+    return r[0:j]
+end
+
+# El primer texto entre comillas ("" si no hay)
+func _aj_texto(l: String) -> String
+    i = str_find(l, "\"")
+    if i < 0
+        return ""
+    end
+    r = l[i + 1:]
+    j = str_find(r, "\"")
+    if j < 0
+        return ""
+    end
+    return r[0:j]
+end
+
+# main.dash que abre la pantalla con game_screen: la línea de open_screen (o open_scroll_screen) llama a
+# game_screen con su título; sus líneas de paleta y de vista pasan a juego.dash (quedan comentadas, y lo que decían
+# va a a.paleta y a.vista); y el import de juego.dash. "" si no hay ninguna línea que abra la pantalla
+func aj_adaptar(texto: String, a: Ajustes) -> String
+    lineas = str_split(texto, "\n")
+    abre = -1
+    ultimo_import = -1
+    i = 0
+    while i < lineas.length
+        l = lineas[i]
+        t = str_trim(l)
+        if str_starts(t, "import \"")
+            ultimo_import = i
+        end
+        if abre < 0 and not str_starts(t, "#") and str_contains(t, "=") and (str_contains(t, "open_screen(") or str_contains(t, "open_scroll_screen("))
+            abre = i
+        end
+        i = i + 1
+    end
+    if abre < 0
+        return ""
+    end
+    l = lineas[abre]
+    sangria = l[0:str_find(l, str_trim(l))]
+    nombre = str_trim(l[0:str_find(l, "=")])
+    titulo = _aj_texto(l)
+    if titulo != ""
+        a.titulo = titulo
+    end
+    lineas[abre] = sangria + nombre + " = game_screen(" + _aj_comillas(a.titulo) + ")"
+    i = abre + 1
+    while i < lineas.length
+        l = lineas[i]
+        t = str_trim(l)
+        sangria = l[0:str_find(l, t)]
+        if not str_starts(t, "#")
+            if str_contains(t, ".palette(") and str_starts(t, nombre + ".")
+                a.paleta = _aj_texto(t)
+                lineas[i] = sangria + "# (en game_screen, de juego.dash) " + t
+            elif str_starts(t, "led_palette(")
+                lineas[i] = sangria + "# (en game_screen, de juego.dash) " + t
+            elif str_starts(t, "set_view(")
+                a.vista = _aj_args(t, "set_view")
+                lineas[i] = sangria + "# (en game_screen, de juego.dash) " + t
+            end
+        end
+        i = i + 1
+    end
+    lineas.insert(ultimo_import + 1, "import \"juego.dash\"")
+    return str_join(lineas, "\n")
+end

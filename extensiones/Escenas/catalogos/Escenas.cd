@@ -1,4 +1,4 @@
-; Texts of /home/freemem/Projects/forja/.worktrees/escenas/extensiones/Escenas/editor_escenas.dash (tools/catalogo.py)
+; Texts of /home/freemem/Projects/forja/.worktrees/mapas-moto/extensiones/Escenas/editor_escenas.dash (tools/catalogo.py)
 ;
 MSG_80 (80//)
 No hay memoria para el fichero.
@@ -108,6 +108,20 @@ MSG_144 (144//)
 sus colores, los del fichero (en una pantalla propia del programa)
 MSG_145 (145//)
 sus colores, los del fichero, en la paleta de la pantalla (el 0, el transparente, es el fondo)
+MSG_300 (300//)
+Un sprite de hardware no tiene sitio para la paleta LED (16 colores): T lo pasa a acoplado o a BOB.
+MSG_301 (301//)
+Paleta LED: el 0 negro y 5 colores con 3 tonos (halo, encendido y centro), los de led_palette de Fragua.
+MSG_302 (302//)
+Normal
+MSG_303 (303//)
+Neón
+MSG_304 (304//)
+LED
+MSG_305 (305//)
+Paleta LED
+MSG_306 (306//)
+pincel %1
 MSG_870 (870//)
 no es de ancho fijo
 MSG_1001 (1001//)
@@ -586,3 +600,39 @@ MSG_1622 (1622//)
 %1, en su editor: al guardarlo allí, la vista lo pinta otra vez.
 MSG_1630 (1630//)
 Rec.
+MSG_1640 (1640//)
+Ajustes del juego...
+MSG_1641 (1641//)
+Guarda antes la escena: los ajustes van en su cajón (juego.fragua).
+MSG_1642 (1642//)
+Ajustes del juego
+MSG_1643 (1643//)
+Pantalla
+MSG_1644 (1644//)
+Normal
+MSG_1645 (1645//)
+Scroll de hardware
+MSG_1646 (1646//)
+Una pantalla de 320 x 256 que se dibuja entera de una vez.
+MSG_1647 (1647//)
+El mapa, tan largo como sea, se recorre píxel a píxel (open_scroll_screen). El marcador, debajo.
+MSG_1648 (1648//)
+Paleta
+MSG_1649 (1649//)
+La de un fichero
+MSG_1650 (1650//)
+La de %1
+MSG_1651 (1651//)
+LED
+MSG_1652 (1652//)
+Los colores del fichero que pone main.dash (un IFF: el tileset).
+MSG_1653 (1653//)
+Negro y cinco colores de tres tonos (halo, encendido y centro): los de la paleta LED de Sprites y Mapas.
+MSG_1654 (1654//)
+Aceptar (Return)
+MSG_1655 (1655//)
+%1 no abre la pantalla con open_screen: llama tú a game_screen(\"título\") de juego.dash.
+MSG_1656 (1656//)
+Ajustes guardados en juego.fragua y juego.dash; %1 abre ahora la pantalla con game_screen (Amiga-Z en Forja lo deshace).
+MSG_1657 (1657//)
+Ajustes guardados en juego.fragua y juego.dash (game_screen).
