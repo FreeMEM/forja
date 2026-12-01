@@ -40,6 +40,32 @@ struct Sprite
     reproduciendo: Bool = false   # la vista animada en marcha
     inicio: Int = 0               # time_ms() al empezar
     vista: Int = 0                # el fotograma que enseña la vista
+    pincel: Int = 0               # cómo pinta el lápiz, la línea y la caja: SP_PINCEL_NORMAL, _NEON o _LED
+end
+
+# Los pinceles de luces (los de Fragua: neon_line y led_dot). Usan la paleta LED: el color elegido dice de qué color
+# LED es (el 1, 2 o 3: el primero; del 4 al 6: el segundo...) y se pintan sus tres tonos.
+const SP_PINCEL_NORMAL = 0
+const SP_PINCEL_NEON = 1       # un tubo de neón: centro casi blanco, el color alrededor y un halo tenue
+const SP_PINCEL_LED = 2        # LEDs en la rejilla de Fragua (led_grid(4, 1)): un punto encendido con su halo
+const SP_LED_PASO = 4
+
+# Los colores LED de Fragua (los de examples/moto_base: verde, cian, rojo, amarillo y rosa)
+var SP_LED_COLORES: [Int] = [0x40FF40, 0x00C8FF, 0xFF3030, 0xFFD000, 0xFF40E0]
+
+# La paleta LED, como la pone led_palette de Fragua: el 0 negro y tres tonos por color (halo: 3/10 del color;
+# encendido: el color; centro: 3/4 del camino al blanco). 16 colores
+func sp_paleta_led() -> [Int]
+    var p: [Int] = [0]
+    for c in SP_LED_COLORES
+        r = (c >> 16) & 255
+        g = (c >> 8) & 255
+        b = c & 255
+        p.push((r * 3 / 10) * 65536 + (g * 3 / 10) * 256 + b * 3 / 10)
+        p.push(c)
+        p.push((r + (255 - r) * 3 / 4) * 65536 + (g + (255 - g) * 3 / 4) * 256 + b + (255 - b) * 3 / 4)
+    end
+    return p
 end
 
 # Lo que había antes de un cambio: un fotograma (foto >= 0), o todo (foto -1)
@@ -566,7 +592,7 @@ end
 # Para las pruebas: "ancho alto planos hardware fotos actual color herramienta velocidad agarre_x agarre_y cebolla reproduciendo vista", las filas de cada
 # fotograma, un color por cifra hexadecimal (dos con más de 4 planos), y "paleta RRGGBB ..."
 func sp_sonda(s: Sprite) -> String
-    t = "#{s.ancho} #{s.alto} #{s.planos} #{s.hardware} #{s.fotos.length} #{s.actual} #{s.color} #{s.herramienta} #{s.velocidad} #{s.agarre_x} #{s.agarre_y} #{s.cebolla} #{s.reproduciendo} #{s.vista}\n"
+    t = "#{s.ancho} #{s.alto} #{s.planos} #{s.hardware} #{s.fotos.length} #{s.actual} #{s.color} #{s.herramienta} #{s.velocidad} #{s.agarre_x} #{s.agarre_y} #{s.cebolla} #{s.reproduciendo} #{s.vista} #{s.pincel}\n"
     cifras = 1
     if s.planos > 4
         cifras = 2
@@ -941,6 +967,9 @@ func _sp_dibujar_estado(s: Sprite, x: Int, y: Int, ancho: Int, alto: Int)
     if s.cebolla
         t = t + "  " + tr(118, "cebolla")
     end
+    if s.pincel != SP_PINCEL_NORMAL
+        t = t + "  " + hueco(tr(306, "pincel %1"), sp_nombre_pincel(s.pincel))
+    end
     gfx_pen(tema.texto)
     if sp_mensaje != ""
         t = sp_mensaje
@@ -973,6 +1002,8 @@ const SP_A_LENTO = 7001
 const SP_A_RAPIDO = 7002
 const SP_A_CEBOLLA = 7003
 const SP_A_CODIGO = 7004
+const SP_A_PINCEL = 7010       # + el pincel
+const SP_A_PALETA_LED = 7020
 
 # El panel va en páginas, con pestañas arriba: en 640x256 no cabe todo a la vez
 const SP_PAG_DIBUJO = 0
@@ -1099,7 +1130,10 @@ func _sp_dibujar_paleta(s: Sprite, x: Int, y: Int, ancho: Int) -> Int
         k = k + 1
     end
     _sp_panel = panel + " #{bx - _sp_zx} #{y - _sp_zy} #{bw} #{paso}"
-    return y + 3 * paso + 4
+    y = y + 3 * paso + 2
+    bh = font_height() + 4
+    _sp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(305, "Paleta LED"), false, SP_A_PALETA_LED)
+    return y + bh + 4
 end
 
 # Un botón con texto, encendido o no
@@ -1129,7 +1163,15 @@ func _sp_dibujar_herramientas(s: Sprite, x: Int, y: Int, ancho: Int) -> Int
         h = h + 1
     end
     _sp_panel_herr = "#{x - _sp_zx} #{y - _sp_zy} #{bw + 2} #{bh + 2}"
-    return y + 2 * (bh + 2) + 6
+    # el pincel: normal, neón o LED (M cambia)
+    y = y + 2 * (bh + 2) + 2
+    p = 0
+    while p < 3
+        bx = x + p * (bw + 2)
+        _sp_boton_texto(bx, y, bx + bw - 1, y + bh - 1, sp_nombre_pincel(p), p == s.pincel, SP_A_PINCEL + p)
+        p = p + 1
+    end
+    return y + bh + 6
 end
 
 # Una fila "nombre  [-] valor [+]"; devuelve la y de debajo
@@ -1420,8 +1462,13 @@ func sp_dibujar_celda(s: Sprite, i: Int)
     end
 end
 
-# Pinta un píxel del trazo (guarda el paso de deshacer antes del primer cambio)
+# Pinta un píxel del trazo (guarda el paso de deshacer antes del primer cambio); con el pincel de neón o de LEDs, lo
+# que ese pincel pone alrededor
 func _sp_pintar(s: Sprite, x: Int, y: Int)
+    if sp_con_pincel(s)
+        _sp_estampar(s, x, y, false)
+        return
+    end
     i = y * s.ancho + x
     px = s.fotos[s.actual]
     if px[i] == _sp_con
@@ -1465,6 +1512,153 @@ func _sp_linea(s: Sprite, x0: Int, y0: Int, x1: Int, y1: Int)
             y0 = y0 + sy
         end
     end
+end
+
+# --- Los pinceles de luces ---
+
+# Si el lápiz, la línea y la caja pintan con un pincel de luces: hace falta un color LED (no el 0) que quepa
+func sp_con_pincel(s: Sprite) -> Bool
+    if s.pincel == SP_PINCEL_NORMAL
+        return false
+    end
+    if _sp_con == 0
+        return true
+    end
+    return ((_sp_con - 1) / 3) * 3 + 3 < sp_colores(s)
+end
+
+# Lo encendido que está un color de la paleta LED: 0 apagado, 1 halo, 2 encendido, 3 centro (los colores de más
+# allá del 15 cuentan como centro: no se pintan encima)
+func _sp_tono_de(c: Int) -> Int
+    if c == 0
+        return 0
+    end
+    if c > 15
+        return 3
+    end
+    return (c - 1) % 3 + 1
+end
+
+# Un tono (1 halo, 2 encendido, 3 centro) del color del trazo en x, y. Un tono no tapa a otro más encendido: dos
+# trazos que se cruzan no se apagan. Con el color 0 (Alt), borra
+func _sp_tono(s: Sprite, x: Int, y: Int, tono: Int)
+    if x < 0 or y < 0 or x >= s.ancho or y >= s.alto
+        return
+    end
+    px = s.fotos[s.actual]
+    i = y * s.ancho + x
+    nuevo = 0
+    if _sp_con != 0
+        nuevo = ((_sp_con - 1) / 3) * 3 + tono
+        if tono < 3 and _sp_tono_de(px[i]) >= tono
+            return
+        end
+    end
+    if px[i] == nuevo
+        return
+    end
+    if not _sp_apuntado
+        sp_apuntar(s, s.actual)
+        _sp_apuntado = true
+    end
+    px[i] = nuevo
+    sp_tocados.push(i)
+end
+
+# El punto de la rejilla de LEDs más cerca de v (uno cada SP_LED_PASO, desde la mitad del paso: como led_fill)
+func sp_led_punto(v: Int) -> Int
+    return (v / SP_LED_PASO) * SP_LED_PASO + SP_LED_PASO / 2
+end
+
+func sp_es_punto_led(x: Int, y: Int) -> Bool
+    return x % SP_LED_PASO == SP_LED_PASO / 2 and y % SP_LED_PASO == SP_LED_PASO / 2
+end
+
+# Lo que pone el pincel en x, y. Neón: el centro en el píxel, el color a un paso y el halo a dos (como neon_line).
+# LED: un LED (encendido y su halo en cruz, como led_dot) en el punto de la rejilla más cerca; exacto: solo si x, y
+# es un punto de la rejilla (las cajas llenas y el relleno)
+func _sp_estampar(s: Sprite, x: Int, y: Int, exacto: Bool)
+    if s.pincel == SP_PINCEL_LED
+        if exacto and not sp_es_punto_led(x, y)
+            return
+        end
+        gx = sp_led_punto(x)
+        gy = sp_led_punto(y)
+        _sp_tono(s, gx, gy, 2)
+        _sp_tono(s, gx - 1, gy, 1)
+        _sp_tono(s, gx + 1, gy, 1)
+        _sp_tono(s, gx, gy - 1, 1)
+        _sp_tono(s, gx, gy + 1, 1)
+        return
+    end
+    dy = -2
+    while dy <= 2
+        dx = -2
+        while dx <= 2
+            d = dx
+            if d < 0
+                d = -d
+            end
+            if dy < 0
+                d = d - dy
+            else
+                d = d + dy
+            end
+            if d <= 2
+                _sp_tono(s, x + dx, y + dy, 3 - d)
+            end
+            dx = dx + 1
+        end
+        dy = dy + 1
+    end
+end
+
+# Pone la paleta LED (y 16 colores en un BOB que tenga menos)
+func sp_poner_paleta_led(s: Sprite) -> Int
+    if s.hardware and not sp_acoplado(s)
+        sp_mensaje = tr(300, "Un sprite de hardware no tiene sitio para la paleta LED (16 colores): T lo pasa a acoplado o a BOB.")
+        sp_mensaje_tipo = 1
+        return SP_TODO
+    end
+    sp_apuntar(s, -1)
+    if s.planos < 4
+        _sp_poner_planos(s, 4)
+    end
+    p = sp_paleta_led()
+    i = 0
+    while i < p.length
+        s.paleta[i] = p[i]
+        i = i + 1
+    end
+    # (el color elegido, el encendido de su color LED)
+    if s.color == 0 or s.color > 15
+        s.color = 2
+    else
+        s.color = ((s.color - 1) / 3) * 3 + 2
+    end
+    sp_mensaje = tr(301, "Paleta LED: el 0 negro y 5 colores con 3 tonos (halo, encendido y centro), los de led_palette de Fragua.")
+    sp_mensaje_tipo = 2
+    return SP_CAMBIO | SP_TODO
+end
+
+# Sin ventana (las pruebas, o quien dibuje por código): lo que pone el pincel del sprite en x, y con ese color (un
+# paso de deshacer cada vez), y el relleno desde x, y
+func sp_pincel_punto(s: Sprite, x: Int, y: Int, color: Int, exacto: Bool)
+    _sp_con = color
+    _sp_apuntado = false
+    sp_tocados = []
+    _sp_estampar(s, x, y, exacto)
+end
+
+func sp_pincel_rellenar(s: Sprite, x: Int, y: Int, color: Int)
+    _sp_con = color
+    sp_tocados = []
+    _sp_rellenar(s, x, y)
+end
+
+func sp_nombre_pincel(p: Int) -> String
+    nombres = [tr(302, "Normal"), tr(303, "Neón"), tr(304, "LED")]
+    return nombres[p]
 end
 
 # Un clic en la zona (x, y desde su esquina; teclas: las de mui_canvas_qualifiers)
@@ -1548,10 +1742,15 @@ func _sp_puntos_figura(s: Sprite) -> [Int]
     return r
 end
 
-# Rellena desde x, y los píxeles del mismo color unidos por los lados (con una pila, sin recursión)
+# Rellena desde x, y los píxeles del mismo color unidos por los lados (con una pila, sin recursión). Con el pincel
+# de LEDs, la zona queda negra con un LED en cada punto de la rejilla (led_fill de Fragua)
 func _sp_rellenar(s: Sprite, x: Int, y: Int)
     px = s.fotos[s.actual]
     viejo = px[y * s.ancho + x]
+    if s.pincel == SP_PINCEL_LED and sp_con_pincel(s) and _sp_con != 0
+        _sp_rellenar_leds(s, x, y)
+        return
+    end
     if viejo == _sp_con
         return
     end
@@ -1575,6 +1774,43 @@ func _sp_rellenar(s: Sprite, x: Int, y: Int)
                 pila.push(i + s.ancho)
             end
         end
+    end
+    sp_tocados.push(y * s.ancho + x)
+end
+
+func _sp_rellenar_leds(s: Sprite, x: Int, y: Int)
+    px = s.fotos[s.actual]
+    viejo = px[y * s.ancho + x]
+    var zona: [Int] = []
+    var visto: [Int] = sp_vacio(s.ancho, s.alto)
+    var pila: [Int] = [y * s.ancho + x]
+    while pila.length > 0
+        i = pila.pop()
+        if visto[i] == 0 and px[i] == viejo
+            visto[i] = 1
+            zona.push(i)
+            cx = i % s.ancho
+            if cx > 0
+                pila.push(i - 1)
+            end
+            if cx < s.ancho - 1
+                pila.push(i + 1)
+            end
+            if i >= s.ancho
+                pila.push(i - s.ancho)
+            end
+            if i + s.ancho < px.length
+                pila.push(i + s.ancho)
+            end
+        end
+    end
+    sp_apuntar(s, s.actual)
+    _sp_apuntado = true
+    for i in zona
+        px[i] = 0
+    end
+    for i in zona
+        _sp_estampar(s, i % s.ancho, i / s.ancho, true)
     end
     sp_tocados.push(y * s.ancho + x)
 end
@@ -1616,6 +1852,16 @@ func sp_clic(s: Sprite, x: Int, y: Int, teclas: Int) -> Int
         if a == SP_A_CEBOLLA
             s.cebolla = not s.cebolla
             return SP_TODO
+        end
+        if a >= SP_A_PINCEL and a <= SP_A_PINCEL + SP_PINCEL_LED
+            s.pincel = a - SP_A_PINCEL
+            if s.herramienta == SP_GOTAS or s.herramienta == SP_AGARRE
+                s.herramienta = SP_LAPIZ
+            end
+            return SP_TODO
+        end
+        if a == SP_A_PALETA_LED
+            return sp_poner_paleta_led(s)
         end
         if a >= SP_A_PAGINA and a <= SP_A_PAGINA + SP_PAG_ANIMAR
             sp_pagina = a - SP_A_PAGINA
@@ -1709,6 +1955,18 @@ func sp_arrastrar(s: Sprite, x: Int, y: Int, soltado: Bool) -> Int
         _sp_figura = false
         _sp_con2 = _sp_con
         puntos = _sp_puntos_figura(s)
+        if sp_con_pincel(s)
+            # (con un pincel de luces, punto a punto; una caja llena de LEDs, solo los de la rejilla: led_fill)
+            _sp_apuntado = false
+            exacto = s.herramienta == SP_CAJA and _sp_rellena
+            for i in puntos
+                _sp_estampar(s, i % s.ancho, i / s.ancho, exacto)
+            end
+            if sp_tocados.length > 0
+                return SP_CAMBIO | SP_TODO
+            end
+            return SP_TODO
+        end
         px = s.fotos[s.actual]
         cambia = false
         for i in puntos
@@ -2053,6 +2311,10 @@ func sp_tecla(s: Sprite, codigo: Int, teclas: Int, letra: String) -> Int
     end
     if l == "o"
         s.cebolla = not s.cebolla
+        return SP_TODO
+    end
+    if l == "m"
+        s.pincel = (s.pincel + 1) % 3
         return SP_TODO
     end
     if l == "n"

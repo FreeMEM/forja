@@ -1,0 +1,175 @@
+# Hace de usuario del editor de sprites con un BOB de 32 x 32: pone la paleta LED, pinta con el pincel de neón (un
+# trazo y una línea) y con el de LEDs (una caja llena), y saca capturas. Lo arranca tests/sprites_luces_forja.sh;
+# anota en DH0:Prueba/sprites_luces.txt.
+
+const AMIGA = 8
+const CTRL = 2
+const ALT = 4
+
+var fallos: Int = 0
+var registro: String = ""
+
+func anotar(texto: String)
+    registro = registro + texto + "\n"
+    file_write_text("DH0:Prueba/sprites_luces.txt", registro)
+end
+
+func ver(paso: String, cierto: Bool, detalle: String)
+    if cierto
+        anotar("bien: " + paso)
+    else
+        anotar("FALLO: " + paso + ": [" + detalle + "]")
+        fallos = fallos + 1
+    end
+end
+
+func activar_titulo(t: String) -> Bool
+    if not str_starts(input_active_title(), t)
+        w = window_find(t)
+        if w != 0
+            window_found_activate(w)
+            time_delay(10)
+        end
+    end
+    return str_starts(input_active_title(), t)
+end
+
+# La ventana del editor (la extensión Sprites)
+func activar() -> Bool
+    return activar_titulo("Sprites")
+end
+
+func activar_forja() -> Bool
+    return activar_titulo("Forja")
+end
+
+func campo(nombre: String, i: Int) -> Int
+    return Int(str_split(env_get(nombre), " ")[i])
+end
+
+func sonda() -> [String]
+    time_delay(25)
+    t = file_read_text("RAM:forja-sprites-sonda.txt")
+    if t == nil
+        return [""]
+    end
+    return str_split(t, "\n")
+end
+
+# El color del píxel x, y del primer fotograma, según la sonda
+func px(x: Int, y: Int) -> String
+    l = sonda()
+    if y + 2 >= l.length
+        return "?"
+    end
+    return l[y + 2][x:x + 1]
+end
+
+func fila(y: Int) -> String
+    l = sonda()
+    if y + 2 >= l.length
+        return "?"
+    end
+    return l[y + 2]
+end
+
+# El centro del píxel x, y en la ventana
+func cx(x: Int) -> Int
+    return campo("FORJA_SPRITES_LIENZO", 0) + campo("FORJA_SPRITE", 0) + x * campo("FORJA_SPRITE", 2) + campo("FORJA_SPRITE", 2) / 2
+end
+
+func cy(y: Int) -> Int
+    return campo("FORJA_SPRITES_LIENZO", 1) + campo("FORJA_SPRITE", 1) + y * campo("FORJA_SPRITE", 2) + campo("FORJA_SPRITE", 2) / 2
+end
+
+
+const SP_A_PINCEL = 7010
+const SP_A_PALETA_LED = 7020
+const SP_A_HERR = 3000
+
+func boton(accion: Int) -> Bool
+    time_delay(20)
+    for b in str_split(str_trim(env_get("FORJA_SPRITE_BOTONES")), " ")
+        p = str_split(b, ",")
+        if p.length == 3 and Int(p[0]) == accion
+            input_click(campo("FORJA_SPRITES_LIENZO", 0) + Int(p[1]), campo("FORJA_SPRITES_LIENZO", 1) + Int(p[2]), 0)
+            time_delay(20)
+            return true
+        end
+    end
+    anotar("(no hay botón #{accion})")
+    return false
+end
+
+# Espera a que el editor haya hecho lo último (la sonda deja de cambiar)
+func quieto()
+    a = str_join(sonda(), "\n")
+    n = 0
+    while n < 40
+        b = str_join(sonda(), "\n")
+        if b == a
+            return
+        end
+        a = b
+        n = n + 1
+    end
+end
+
+func cabecera(i: Int) -> String
+    return str_split(sonda()[1], " ")[i]
+end
+
+func captura(nombre: String)
+    time_delay(75)
+    screen_save_png("DH0:Prueba/capturas/sprites_" + nombre + ".png")
+end
+
+Main
+    n = 0
+    while n < 600 and not (env_get("FORJA_SPRITE") != "" and activar())
+        time_delay(5)
+        n = n + 1
+    end
+    if n >= 600
+        ver("la ventana de Sprites aparece", false, "")
+    else
+        input_move(cx(16), cy(16))
+        boton(SP_A_PALETA_LED)
+        quieto()
+        ver("la paleta LED: el color 2, el verde encendido", cabecera(6) == "2" and str_contains(sonda()[sonda().length - 2], "40FF40"), sonda()[1])
+        boton(SP_A_PINCEL + 1)
+        quieto()
+        ver("el pincel de neón", cabecera(14) == "1", sonda()[1])
+        input_text("5")
+        input_drag(cx(4), cy(6), cx(27), cy(6))
+        quieto()
+        ver("un trazo de neón cian: centro, color y halo", px(10, 6) == "6" and px(10, 7) == "5" and px(10, 8) == "4", fila(6) + " / " + fila(8))
+        input_text("l")
+        input_text("8")
+        quieto()
+        input_drag(cx(4), cy(12), cx(27), cy(18))
+        quieto()
+        ver("una línea de neón roja", px(4, 12) == "9", fila(12))
+        boton(SP_A_PINCEL + 2)
+        input_text("b")
+        input_text("2")
+        quieto()
+        ver("el pincel de LEDs y el verde", cabecera(14) == "2" and cabecera(6) == "2", sonda()[1])
+        input_drag(cx(0), cy(22), cx(31), cy(31))
+        quieto()
+        ver("la caja: su borde en LEDs verdes (encendido y halo, negro entre ellos)", px(2, 22) == "2" and px(3, 22) == "1" and px(4, 22) == "0" and px(6, 22) == "2", fila(22))
+        captura("luces")
+    end
+    if fallos == 0
+        anotar("TODO BIEN")
+    end
+    activar_forja()
+    input_key(0x10, AMIGA)
+    n = 0
+    while n < 100 and input_active_title() != "Cambios sin guardar"
+        time_delay(5)
+        n = n + 1
+    end
+    time_delay(25)
+    input_key(0x22, 0)
+end

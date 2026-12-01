@@ -134,7 +134,7 @@ Main
     else
         al_editor()
         ver("abre nave.iff en la extensión Sprites", linea(0) == "0 0 nave.iff" and str_starts(input_active_title(), "Sprites: nave.iff"), linea(0) + " / " + input_active_title())
-        ver("sprite de hardware de 3 fotogramas", linea(1) == "16 16 2 true 3 0 1 0 6 0 0 false false 0", linea(1))
+        ver("sprite de hardware de 3 fotogramas", linea(1) == "16 16 2 true 3 0 1 0 6 0 0 false false 0 0", linea(1))
         # el proyecto (en Forja): "/", main.dash, nave.iff, red.dash, ventana.dashui
         fila_proyecto(3)
         n = 0
@@ -158,7 +158,7 @@ Main
         else
             ver("Amiga-B en Forja pregunta qué hacer", false, input_active_title())
         end
-        ver("un BOB nuevo, en la ventana de Sprites", esperar_ventana("Sprites: sin nombre.iff") and linea(0) == "0 0 sin nombre.iff" and linea(1) == "32 32 4 false 1 0 1 0 6 0 0 false false 0", input_active_title() + " / " + linea(0) + " / " + linea(1))
+        ver("un BOB nuevo, en la ventana de Sprites", esperar_ventana("Sprites: sin nombre.iff") and linea(0) == "0 0 sin nombre.iff" and linea(1) == "32 32 4 false 1 0 1 0 6 0 0 false false 0 0", input_active_title() + " / " + linea(0) + " / " + linea(1))
         # compilar desde un sprite compila el programa de su cajón: aquí, el main.dash del sprite sin nombre no
         # hay (no tiene cajón), así que primero nave.iff, en DH0:Prueba/juego (aquí no hay compilador: basta con
         # que lo intente)

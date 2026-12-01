@@ -7,7 +7,7 @@
 dash=$1
 aqui=$(cd "$(dirname "$0")" && pwd)
 mal=0
-for t in base iff forja lapiz paleta herramientas tamano fotogramas cebolla animar codigo dibujo ""; do
+for t in base iff forja lapiz paleta herramientas tamano fotogramas cebolla animar codigo dibujo luces luces_forja ""; do
   nombre=sprites${t:+_$t}
   salida=$("$aqui/$nombre.sh" "$dash" 2>&1)
   fallos=$(echo "$salida" | grep -c 'FALLO')
