@@ -60,6 +60,16 @@ Decisiones del usuario sobre la sección 10 del diseño:
 - Catálogo inglés traducido (`extensiones/Escenas/catalogos/english.ct`); los textos van del 1001 en adelante (los de
   80 a 145 son de Sprites, que se importa, y los de 400 a 442, de `lib/red`).
 
+### 2026-12-01: estado de las pruebas
+- `tests/escenas_forja.sh` pasa entera (con F5: guarda, convierte con `Escena`, Forja compila y el juego se ve; Parar
+  de Forja lo acaba y el editor vuelve delante con "Jugaste") en RTG con MUI 5 (`sys32rtg8`) y con MUI 3.8
+  (`sys32rtg38`). En 640 x 256 con 4 colores (`sys31muisslweb`, A1200) pasa todo lo del editor; F5 también llega a
+  jugar, pero compilar la plantilla de Fragua con `dashc` en un A1200 emulado sin JIT tarda más de 10 minutos.
+- Un juego de Fragua no tiene ventana: el teclado se queda en la del editor. Mientras se juega, el editor no atiende
+  teclas (las flechas del juego movían nodos).
+- `input_key` no llega a `key_down` (que lee la matriz del teclado): una prueba no puede pulsar Esc a un juego de
+  Fragua; lo para con el botón Parar de Forja.
+
 ## Lo que falta (de las fases 0 a 4)
 
 - Fase 0: las otras cinco plantillas de juego (cenital, matamarcianos, puzle, carreras, isométrico) como proyectos.
