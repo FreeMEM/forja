@@ -3792,7 +3792,9 @@ func evento(ev: Int) -> Bool
             end
         elif mui_canvas_button(lienzo) == 1
             clic(e, mx, my, q)
-        elif mui_canvas_key(lienzo) >= 0 and (q & Q_AMIGA) == 0
+        elif mui_canvas_key(lienzo) >= 0 and (q & Q_AMIGA) == 0 and not jugando
+            # (mientras se juega, las teclas son del juego: un juego sin ventana deja el teclado en la de aquí, y
+            # las flechas moverían nodos)
             tecla(e, mui_canvas_key(lienzo), mui_canvas_char(lienzo), q)
         end
     elif ev == EV_ARRASTRE and e != nil
