@@ -276,10 +276,21 @@ Main
             screen_save_png("DH0:Prueba/capturas/escenas_juego.png")
             # Esc acaba el juego; el juego mira el teclado en cada fotograma (key_down) y una pulsación corta mientras
             # carga se le escapa: se repite hasta que acaba
+            # (input_key no llega a key_down, que lee la matriz del teclado: el juego no ve un Esc de la prueba. Lo
+            # para Forja, con su botón Parar, como haría un usuario)
+            activar_titulo("Forja")
+            b = str_split(env_get("FORJA_BOTONES"), " ")
+            i = 4
+            while i < b.length
+                q = str_split(b[i], ":")
+                if q.length >= 3 and Int(q[0]) == 11
+                    input_click(Int(q[1]) + Int(q[2]) / 2, Int(b[1]) + Int(b[2]) / 2, 0)
+                end
+                i = i + 1
+            end
             n = 0
-            while n < 20 and not str_contains(sonda()[2], "Jugaste")
-                tecla(T_ESC, 0)
-                time_delay(100)
+            while n < 30 and not str_contains(sonda()[2], "Jugaste")
+                time_delay(50)
                 n = n + 1
             end
             ver("al salir del juego: Jugaste", str_contains(mensaje(), "Jugaste") and str_starts(input_active_title(), "Escenas"), mensaje() + " / " + input_active_title())
