@@ -251,6 +251,10 @@ func resultado(h: Hoja, r: Int)
         tileset_led(h)
         return
     end
+    if (r & MP_TILESET_IMAGEN) != 0
+        tileset_imagen(h)
+        return
+    end
     if (r & MP_SPRITE) != 0
         if file_open_dialog(tr(221, "Sprite del objeto"), SP_PATRON) and mp_objeto_sprite(h.m, file_fullpath(), mp_cajon_de(h.ruta))
             h.cambiado = true
@@ -323,16 +327,37 @@ end
 
 # Un tileset de LEDs nuevo (mp_tileset_led), donde diga la petición de ficheros (leds.iff junto al mapa)
 func tileset_led(h: Hoja)
-    if not file_save_dialog(tr(259, "Tileset de LEDs"), "leds.iff")
-        return
+    # (las pruebas, sin la petición de ficheros: ENV:FORJA_PRUEBA_TILESET con la ruta)
+    ruta = env_get("FORJA_PRUEBA_TILESET")
+    if ruta == ""
+        if not file_save_dialog(tr(259, "Tileset de LEDs"), "leds.iff")
+            return
+        end
+        ruta = file_fullpath()
     end
-    ruta = file_fullpath()
     if mp_tileset_led(h.m, ruta, mp_cajon_de(h.ruta))
         h.cambiado = true
         avisar(hueco(tr(260, "Tileset de LEDs: %1. Diez tiles por color (sólido, plataforma, escalera, daño, rampas y cuestas); pintarlos pone su choque."), tilemap_tileset(h.m.id)), 2)
     else
         avisar(mp_error, 1)
     end
+end
+
+# Una imagen de Sprites (un coche, un rótulo) cortada en tiles al final del tileset, y copiada para pegarla
+func tileset_imagen(h: Hoja)
+    # (las pruebas, sin la petición de ficheros: ENV:FORJA_PRUEBA_IMAGEN con la ruta)
+    ruta = env_get("FORJA_PRUEBA_IMAGEN")
+    if ruta == "" and file_open_dialog(tr(264, "Imagen para el tileset"), SP_PATRON)
+        ruta = file_fullpath()
+    end
+    if ruta != ""
+        if mp_tileset_imagen(h.m, ruta, mp_cajon_de(h.ruta))
+            avisar(hueco2(tr(265, "%1 tiles nuevos, desde el %2, guardados en el tileset. La imagen está copiada: Amiga-V la pega donde tocaste."), "#{mp_nuevos}", "#{mp_nuevos_desde}"), 2)
+        else
+            avisar(mp_error, 1)
+        end
+    end
+    redibujar()
 end
 
 # --- Abrir, nuevo, guardar y cerrar ---

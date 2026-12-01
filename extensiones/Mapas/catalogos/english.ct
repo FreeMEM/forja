@@ -548,6 +548,21 @@ LED tileset
 MSG_260
 LED tileset: %1. Ten tiles a colour (solid, platform, ladder, damage, ramps and slopes); painting them sets their collision.
 ; Tileset de LEDs: %1. Diez tiles por color (sólido, plataforma, escalera, daño, rampas y cuestas); pintarlos pone su choque.
+MSG_261
+The map has no tileset yet: pick one or make the LED one.
+; El mapa aún no tiene tileset: elige uno o haz el de LEDs.
+MSG_262
+The picture is empty: no tiles to add.
+; La imagen está vacía: no hay tiles que añadir.
+MSG_263
+Add a picture...
+; Añadir una imagen...
+MSG_264
+Picture for the tileset
+; Imagen para el tileset
+MSG_265
+%1 new tiles, from %2, saved in the tileset. The picture is copied: Amiga-V pastes it where you clicked.
+; %1 tiles nuevos, desde el %2, guardados en el tileset. La imagen está copiada: Amiga-V la pega donde tocaste.
 MSG_300
 A hardware sprite has no room for the LED palette (16 colours): T turns it into an attached sprite or a BOB.
 ; Un sprite de hardware no tiene sitio para la paleta LED (16 colores): T lo pasa a acoplado o a BOB.

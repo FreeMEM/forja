@@ -239,7 +239,8 @@ again next time with the session.
     harm, shown on top as a pattern of colours. The game reads it with `tilemap_get`.
   - Objects (Objects page): a click puts one of the chosen kind (player, enemy, coin, door, other) or chooses the
     one there; dragging moves it and Del removes it. They can have a sprite. The game finds them with
-    `tilemap_object_find`.
+    `tilemap_object_find`. Kinds are shown in your language and saved in English (`player`, `enemy`, `coin`, `door`,
+    `car`, `bus`, `rival`, `other`), as Fragua and its examples use them.
   - Amiga-Z and Amiga-R undo and redo; C copies the Dash lines that load and draw it.
   - Long levels (up to 1024 columns): under the view, a minimap with the whole map; a click or a drag on it takes the
     view there. Alt + arrows goes to the start or the end; the wheel scrolls sideways if the map fits in height.
@@ -252,6 +253,9 @@ again next time with the session.
   - "LED tileset..." (Map page) makes a tileset with the LED palette: ten tiles a colour, one for each collision kind
     (solid, platform, ladder, damage, ramps and slopes), filled with LEDs like Fragua's `led_tile`. With it,
     "Collisions too" sets each tile's collision as you paint it (mirrored, the opposite ramp).
+  - "Add a picture..." (Map page) cuts a Sprites drawing bigger than a tile (a car, a sign) into tiles and adds them
+    at the end of the tileset, which is saved. The drawing is left copied: Amiga-V pastes it on the map. "Collisions
+    too" does not set its collision: paint it on the collision layer.
 
   ![The map editor with a 40 x 20 level](docs/img/mapas.png)
 

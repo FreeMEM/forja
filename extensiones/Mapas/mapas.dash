@@ -110,11 +110,15 @@ func mp_altura_choque(tipo: Int, lx: Int, ts: Int) -> Int
 end
 
 # El tipo de choque de un tile de un tileset de LEDs (mp_tileset_led: diez tiles por color, uno por tipo), con su
-# espejo: una rampa que sube, en espejo, baja
+# espejo: una rampa que sube, en espejo, baja. -1 en los que van detrás de los de LEDs (un coche, un rótulo, añadidos
+# con "Añadir una imagen..."): su choque no se toca, se pinta en la capa de choques
 func mp_choque_de_tile(v: Int) -> Int
     t = v & 16383
     if t == 0
         return 0
+    end
+    if t > MP_CHOQUES * SP_LED_COLORES.length
+        return -1
     end
     k = (t - 1) % MP_CHOQUES + 1
     if (v & MP_ESPEJO_H) != 0 and k >= MP_RAMPA_SUBE
@@ -124,9 +128,28 @@ func mp_choque_de_tile(v: Int) -> Int
     return k
 end
 
-# Las clases de objeto que ofrece el editor (el juego busca los suyos por este texto: tilemap_object_find)
+# Las clases de objeto que ofrece el editor, en el idioma del usuario. En el mapa se guardan en inglés
+# (mp_clases_api), como las usan la API de Fragua y sus ejemplos: el juego busca los suyos por ese texto
+# (tilemap_object_find, map_objects, spawn de un TileMap)
 func mp_clases() -> [String]
     return [tr(204, "jugador"), tr(205, "enemigo"), tr(206, "moneda"), tr(207, "puerta"), tr(231, "coche"), tr(232, "autobús"), tr(233, "rival"), tr(208, "otro")]
+end
+
+func mp_clases_api() -> [String]
+    return ["player", "enemy", "coin", "door", "car", "bus", "rival", "other"]
+end
+
+# El nombre de una clase guardada, en el idioma del usuario (la de otro mapa, tal cual)
+func mp_nombre_clase(k: String) -> String
+    api = mp_clases_api()
+    i = 0
+    while i < api.length
+        if api[i] == k
+            return mp_clases()[i]
+        end
+        i = i + 1
+    end
+    return k
 end
 
 func mp_es_choques(m: Mapa, capa: Int) -> Bool
@@ -346,8 +369,9 @@ func mp_poner(m: Mapa, capa: Int, x: Int, y: Int, v: Int) -> Bool
     # con un tileset de LEDs, el choque del tile va a la capa de choques
     if m.choques_auto and not mp_es_choques(m, capa)
         cl = mp_capa_choques(m)
-        if cl >= 0
-            mp_poner(m, cl, x, y, mp_choque_de_tile(v))
+        k = mp_choque_de_tile(v)
+        if cl >= 0 and k >= 0
+            mp_poner(m, cl, x, y, k)
         end
     end
     return true
@@ -1002,6 +1026,108 @@ func mp_tileset_led(m: Mapa, ruta: String, cajon: String) -> Bool
     return true
 end
 
+# --- Una imagen grande en el tileset ---
+# Un coche, un autobús o un rótulo dibujados en Sprites como una imagen (un BOB de 48 x 16, 288 x 48...; si tiene
+# varios fotogramas, uno al lado del otro) se cortan en
+# tiles del lado del mapa, de izquierda a derecha y de arriba abajo, y se añaden al final del tileset (que se guarda),
+# también los trozos vacíos (así una imagen de 48 x 16 son siempre 3 tiles). La imagen entera queda copiada como un
+# tramo (Amiga-V la pega en el mapa); mp_nuevos_desde y mp_nuevos dicen qué tiles son nuevos. Los números de color van tal cual: la imagen debe usar la
+# paleta del tileset (la paleta LED, en los dos).
+var mp_nuevos_desde: Int = 0
+var mp_nuevos: Int = 0
+
+func mp_tileset_imagen(m: Mapa, ruta: String, cajon: String) -> Bool
+    if m.tileset == nil
+        mp_error = tr(261, "El mapa aún no tiene tileset: elige uno o haz el de LEDs.")
+        return false
+    end
+    img = sp_leer(ruta)
+    if img == nil
+        mp_error = sp_error
+        return false
+    end
+    ts = tilemap_tile_size(m.id)
+    # (los fotogramas, uno al lado del otro: una tira se corta entera)
+    ancho = img.ancho * img.fotos.length
+    cols = (ancho + ts - 1) / ts
+    filas = (img.alto + ts - 1) / ts
+    # la capa donde van los tiles: la que se edita, o la primera si es la de choques
+    capa = m.capa
+    if mp_es_choques(m, capa)
+        capa = 0
+    end
+    capas = tilemap_layers(m.id)
+    var clip: [Int] = []
+    i = 0
+    while i < capas * cols * filas
+        clip.push(0)
+        i = i + 1
+    end
+    t = m.tileset
+    primero = t.fotos.length + 1
+    hay = false
+    fy = 0
+    while fy < filas
+        fx = 0
+        while fx < cols
+            tile = sp_vacio(ts, ts)
+            lleno = false
+            y = 0
+            while y < ts
+                x = 0
+                while x < ts
+                    ix = fx * ts + x
+                    iy = fy * ts + y
+                    if ix < ancho and iy < img.alto
+                        c = img.fotos[ix / img.ancho][iy * img.ancho + ix % img.ancho]
+                        if c != 0
+                            tile[y * ts + x] = c
+                            lleno = true
+                        end
+                    end
+                    x = x + 1
+                end
+                y = y + 1
+            end
+            t.fotos.push(tile)
+            clip[(capa * filas + fy) * cols + fx] = t.fotos.length
+            if lleno
+                hay = true
+            end
+            fx = fx + 1
+        end
+        fy = fy + 1
+    end
+    nuevos = t.fotos.length + 1 - primero
+    if not hay
+        while t.fotos.length >= primero
+            t.fotos.pop()
+        end
+        mp_error = tr(262, "La imagen está vacía: no hay tiles que añadir.")
+        return false
+    end
+    destino = tilemap_tileset(m.id)
+    if not str_contains(destino, ":")
+        destino = cajon + destino
+    end
+    if not sp_escribir(t, destino)
+        mp_error = sp_error
+        return false
+    end
+    mp_leer_tileset(m, cajon)
+    _mp_clip = clip
+    _mp_clip_w = cols
+    _mp_clip_h = filas
+    _mp_clip_capas = capa + 1
+    _mp_clip_ox = []
+    _mp_clip_oy = []
+    _mp_clip_ot = []
+    m.tile = primero
+    mp_nuevos_desde = primero
+    mp_nuevos = nuevos
+    return true
+end
+
 # --- El minimapa: el mapa entero en una tira, para ir rápido de un sitio a otro en un nivel largo ---
 
 # El lápiz de cada tile en el minimapa: su color más usado (en una paleta LED, el encendido, no el halo)
@@ -1329,6 +1455,7 @@ const MP_A_TILESET = 4007       # elegir el tileset: lo hace main.dash, con la p
 const MP_A_CODIGO = 4008
 const MP_A_ANCHO_X2 = 4009      # el doble de ancho
 const MP_A_TILESET_LED = 4010   # hacer un tileset de LEDs: lo hace main.dash, con la petición de ficheros
+const MP_A_TILESET_IMAGEN = 4011   # añadir una imagen al tileset (mp_tileset_imagen): lo hace main.dash, con la petición
 const MP_A_PAGINA = 5000        # + la página
 const MP_A_CAPA = 6000          # + la capa: elegirla
 const MP_A_CAPA_VER = 6100      # + la capa: verla u ocultarla
@@ -1672,7 +1799,7 @@ func _mp_pintar_objeto(m: Mapa, i: Int, x: Int, y: Int)
         gfx_rect(x + 1, y + lado - 2, x + lado - 2, y + lado - 2)
         gfx_rect(x + 1, y + 1, x + 1, y + lado - 2)
         gfx_rect(x + lado - 2, y + 1, x + lado - 2, y + lado - 2)
-        k = tilemap_object_kind(m.id, i)
+        k = mp_nombre_clase(tilemap_object_kind(m.id, i))
         if k != "" and lado >= 10
             usar_panel(0)
             gfx_pen(tema.texto)
@@ -2157,10 +2284,11 @@ func _mp_dibujar_objetos(m: Mapa, x: Int, y: Int, ancho: Int)
     bh = font_height() + 4
     bw = (ancho - 2) / 2
     clases = mp_clases()
+    api = mp_clases_api()
     i = 0
     while i < clases.length
         bx = x + (i % 2) * (bw + 2)
-        _mp_boton_texto(bx, y, bx + bw - 1, y + bh - 1, clases[i], clases[i] == m.clase, MP_A_CLASE + i)
+        _mp_boton_texto(bx, y, bx + bw - 1, y + bh - 1, clases[i], api[i] == m.clase, MP_A_CLASE + i)
         if i % 2 == 1
             y = y + bh + 2
         end
@@ -2179,7 +2307,12 @@ func _mp_dibujar_objetos(m: Mapa, x: Int, y: Int, ancho: Int)
         return
     end
     i = m.objeto
-    gfx_text_at(x, y + font_baseline(), "#{i + 1}: " + tilemap_object_kind(m.id, i) + " (#{tilemap_object_x(m.id, i)}, #{tilemap_object_y(m.id, i)})")
+    k = tilemap_object_kind(m.id, i)
+    nk = mp_nombre_clase(k)
+    if nk != k
+        nk = nk + " (" + k + ")"
+    end
+    gfx_text_at(x, y + font_baseline(), "#{i + 1}: " + nk + " (#{tilemap_object_x(m.id, i)}, #{tilemap_object_y(m.id, i)})")
     y = y + font_height() + 2
     n = tilemap_object_sprite(m.id, i)
     if n == ""
@@ -2219,6 +2352,8 @@ func _mp_dibujar_mapa(m: Mapa, x: Int, y: Int, ancho: Int)
     _mp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(185, "Elegir tileset..."), false, MP_A_TILESET)
     y = y + bh + 2
     _mp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(255, "Tileset de LEDs..."), false, MP_A_TILESET_LED)
+    y = y + bh + 2
+    _mp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(263, "Añadir una imagen..."), false, MP_A_TILESET_IMAGEN)
     y = y + bh + 6
     _mp_boton_texto(x, y, x + ancho - 1, y + bh - 1, tr(186, "Copiar el código (C)"), false, MP_A_CODIGO)
 end
@@ -2279,7 +2414,7 @@ func mp_dibujar(m: Mapa, x: Int, y: Int, ancho: Int, alto: Int, arriba: Int)
     _mp_preparar_vista(m)
     _mp_preparar_choques(m)
     if m.clase == ""
-        m.clase = mp_clases()[0]
+        m.clase = mp_clases_api()[0]
     end
     _mp_bx1 = []
     _mp_by1 = []
@@ -2334,6 +2469,7 @@ end
 const MP_TILESET = 32
 const MP_SPRITE = 64            # pedir el sprite del objeto elegido con la petición de ficheros
 const MP_TILESET_LED = 128      # pedir dónde guardar un tileset de LEDs (mp_tileset_led)
+const MP_TILESET_IMAGEN = 256   # pedir la imagen que se añade al tileset (mp_tileset_imagen)
 
 var _mp_moviendo: Bool = false  # arrastrando un objeto
 var _mp_movido: Bool = false
@@ -2418,6 +2554,8 @@ func _mp_accion(m: Mapa, a: Int, teclas: Int) -> Int
         end
     elif a == MP_A_TILESET_LED
         return MP_TILESET_LED
+    elif a == MP_A_TILESET_IMAGEN
+        return MP_TILESET_IMAGEN
     elif a == MP_A_ESPEJO_H
         m.espejo = m.espejo ^ MP_ESPEJO_H
         return SP_TODO
@@ -2434,7 +2572,7 @@ func _mp_accion(m: Mapa, a: Int, teclas: Int) -> Int
         mp_capa_tipo(m)
         return SP_TODO | SP_CAMBIO
     elif a >= MP_A_CLASE and a < MP_A_CLASE + 100
-        m.clase = mp_clases()[a - MP_A_CLASE]
+        m.clase = mp_clases_api()[a - MP_A_CLASE]
         return SP_TODO
     elif a == MP_A_OBJ_QUITAR
         if mp_objeto_quitar(m)

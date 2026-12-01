@@ -183,6 +183,13 @@ Escenas con un juego de motos: `tests/escenas_moto.sh <Dash> <Fragua>` (`tests/e
 juego la pantalla de scroll y la paleta LED, juega con F5 y lo para; mira Motorbike en "¿Qué quieres que haga?" y,
 fuera, `juego.fragua`, `juego.dash` y `main.dash`. En RTG por defecto (compila deprisa); `A1200=1` en el A1200.
 
+El curso de la moto de Fragua: `tests/curso_moto.sh <Dash> <Fragua> [cajón]` (`tests/curso_moto.dash`) abre Voltio
+(`examples/moto`) en Forja, hace `moto.forja` con Propiedades del proyecto, pasa por Sprites (la moto, el coche, el
+rótulo), hace en Mapas un tileset (el de LEDs y los seis dibujos con "Añadir una imagen...", con `ENV:FORJA_PRUEBA_TILESET`
+y `ENV:FORJA_PRUEBA_IMAGEN` en vez de la petición de ficheros) y mira que es el `tiles.iff` de Voltio, recorre el nivel 1,
+escribe un evento en Escenas, abre los ajustes del juego y juega con F5. Deja en el cajón las capturas del curso
+(`curso_*.png`, 1024 x 768). En RTG.
+
 Con la sonda, Forja apunta también los eventos que recibe en `RAM:forja-eventos.txt` (número de evento, y en los del
 editor la tecla, el botón y los calificadores; en los de arrastre, su estado). Si la prueba tiene abierto un fichero
 de la sonda cuando Forja lo escribe, AmigaDOS no deja escribirlo: Forja reintenta (`sonda_fichero`).

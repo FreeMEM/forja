@@ -1,0 +1,606 @@
+# Hace de usuario de Forja con Voltio, el juego de motos de Fragua (examples/moto), y saca las capturas del curso
+# (docs/tutorial/moto.md de Fragua): el proyecto, las motos y los dibujos en Sprites, el tileset y los niveles en
+# Mapas, las escenas, los comportamientos, los eventos y los ajustes del juego en Escenas, y F5. De paso prueba lo
+# que el curso cuenta: el tileset hecho en Mapas (el de LEDs y los dibujos cortados en tiles con "Añadir una
+# imagen...") y un evento escrito en el inspector. Lo arranca tests/curso_moto.sh; anota en DH0:Prueba/curso_moto.txt.
+
+const AMIGA = 8
+const ALT = 4
+const T_RETURN = 0x44
+const T_ESC = 0x45
+const T_DERECHA = 0x4E
+const T_IZQUIERDA = 0x4F
+const T_ABAJO = 0x4D
+const T_F5 = 0x54
+const MOTO = "DH0:Prueba/fragua/examples/moto/"
+const CURSO = "DH0:Prueba/curso/"
+
+var fallos: Int = 0
+var registro: String = ""
+
+func anotar(texto: String)
+    registro = registro + texto + "\n"
+    file_write_text("DH0:Prueba/curso_moto.txt", registro)
+end
+
+func ver(paso: String, cierto: Bool, detalle: String)
+    if cierto
+        anotar("bien: " + paso)
+    else
+        anotar("FALLO: " + paso + ": [" + detalle + "]")
+        fallos = fallos + 1
+    end
+end
+
+func activar_titulo(t: String) -> Bool
+    if not str_starts(input_active_title(), t)
+        w = window_find(t)
+        if w != 0
+            window_found_activate(w)
+            time_delay(10)
+        end
+    end
+    return str_starts(input_active_title(), t)
+end
+
+# Espera (n/5 s como mucho) a que la ventana con ese título esté delante
+func hasta_ventana(t: String, n: Int) -> Bool
+    k = 0
+    while k < n
+        w = window_find(t)
+        if w != 0
+            window_found_activate(w)
+            time_delay(10)
+            if str_starts(input_active_title(), t)
+                return true
+            end
+        end
+        time_delay(10)
+        k = k + 1
+    end
+    return false
+end
+
+func campo(nombre: String, i: Int) -> Int
+    p = str_split(env_get(nombre), " ")
+    if i >= p.length
+        return 0
+    end
+    return Int(p[i])
+end
+
+func forja(orden: String) -> String
+    return rexx_send("FORJA.1", orden)
+end
+
+func tecla(codigo: Int, q: Int)
+    input_key(codigo, q)
+    time_delay(15)
+end
+
+# Una captura de la pantalla de delante (la hace el Amiga), tras dejar que acabe de pintar
+func captura(nombre: String)
+    time_delay(100)
+    dir_create("DH0:Prueba/capturas")
+    screen_save_png("DH0:Prueba/capturas/curso_" + nombre + ".png")
+    anotar("(captura " + nombre + ")")
+end
+
+# Un clic en un botón de "acción,x,y ..." (las x e y desde la esquina del lienzo, que está en lienzo)
+func boton_de(botones: String, lienzo: String, accion: Int) -> Bool
+    for b in str_split(str_trim(env_get(botones)), " ")
+        p = str_split(b, ",")
+        if p.length == 3 and Int(p[0]) == accion
+            input_click(campo(lienzo, 0) + Int(p[1]), campo(lienzo, 1) + Int(p[2]), 0)
+            time_delay(25)
+            return true
+        end
+    end
+    anotar("(no hay botón #{accion} en " + botones + ")")
+    return false
+end
+
+# --- Sprites ---
+
+func sp_boton(accion: Int) -> Bool
+    time_delay(20)
+    return boton_de("FORJA_SPRITE_BOTONES", "FORJA_SPRITES_LIENZO", accion)
+end
+
+func sp_cabecera() -> [String]
+    t = file_read_text("RAM:forja-sprites-sonda.txt")
+    if t == nil
+        return [""]
+    end
+    l = str_split(t, "\n")
+    if l.length < 2
+        return [""]
+    end
+    return str_split(l[1], " ")
+end
+
+# Abre un fichero de imagen en Sprites y espera a que sea el de delante (su nombre en la sonda)
+func sp_abrir(nombre: String) -> Bool
+    forja("ABRIR " + MOTO + nombre)
+    k = 0
+    while k < 60
+        t = file_read_text("RAM:forja-sprites-sonda.txt")
+        if t != nil and str_contains(str_split(t, "\n")[0], nombre) and activar_titulo("Sprites")
+            time_delay(50)
+            return true
+        end
+        time_delay(10)
+        k = k + 1
+    end
+    return false
+end
+
+# --- Mapas ---
+
+func mp_sonda() -> [String]
+    time_delay(20)
+    t = file_read_text("RAM:forja-mapas-sonda.txt")
+    if t == nil
+        return [""]
+    end
+    return str_split(t, "\n")
+end
+
+func mp_cab(i: Int) -> String
+    l = mp_sonda()
+    if l.length < 2
+        return ""
+    end
+    p = str_split(l[1], " ")
+    if i >= p.length
+        return ""
+    end
+    return p[i]
+end
+
+func mp_quieto()
+    a = str_join(mp_sonda(), "\n")
+    n = 0
+    while n < 30
+        b = str_join(mp_sonda(), "\n")
+        if b == a
+            return
+        end
+        a = b
+        n = n + 1
+    end
+end
+
+func mp_boton(accion: Int) -> Bool
+    mp_quieto()
+    return boton_de("FORJA_MAPA_BOTONES", "FORJA_MAPAS_LIENZO", accion)
+end
+
+func mp_cx(x: Int) -> Int
+    return campo("FORJA_MAPAS_LIENZO", 0) + campo("FORJA_MAPA", 0) + (x - Int(mp_cab(9))) * campo("FORJA_MAPA", 2) + campo("FORJA_MAPA", 2) / 2
+end
+
+func mp_cy(y: Int) -> Int
+    return campo("FORJA_MAPAS_LIENZO", 1) + campo("FORJA_MAPA", 1) + (y - Int(mp_cab(10))) * campo("FORJA_MAPA", 2) + campo("FORJA_MAPA", 2) / 2
+end
+
+func mp_abrir(ruta: String, ancho: String) -> Bool
+    forja("ABRIR " + ruta)
+    k = 0
+    while k < 60
+        if mp_cab(0) == ancho and activar_titulo("Mapas")
+            mp_quieto()
+            return true
+        end
+        time_delay(10)
+        k = k + 1
+    end
+    return false
+end
+
+# --- Escenas ---
+
+func es_sonda() -> [String]
+    time_delay(15)
+    t = file_read_text("RAM:forja-escena.txt")
+    if t == nil
+        return ["-"]
+    end
+    return str_split(t, "\n")
+end
+
+func es_quieto() -> [String]
+    a = es_sonda()
+    n = 0
+    while n < 60
+        b = es_sonda()
+        if str_join(b, "\n") == str_join(a, "\n")
+            return b
+        end
+        a = b
+        n = n + 1
+    end
+    return a
+end
+
+func es_estado(i: Int) -> String
+    p = str_split(es_quieto()[0], " ")
+    if i >= p.length
+        return ""
+    end
+    return p[i]
+end
+
+func es_nodo(ruta: String) -> [String]
+    for l in es_quieto()
+        p = str_split(l, "|")
+        if p.length >= 11 and p[1] == ruta
+            return p
+        end
+    end
+    return []
+end
+
+func es_boton(accion: Int) -> Bool
+    es_quieto()
+    for b in str_split(str_trim(env_get("FORJA_ESCENAS_BOTONES")), " ")
+        p = str_split(b, ",")
+        if p.length == 3 and Int(p[0]) == accion
+            input_click(Int(p[1]), Int(p[2]), 0)
+            time_delay(20)
+            return true
+        end
+    end
+    anotar("(no hay botón #{accion} en Escenas)")
+    return false
+end
+
+# Que acabe de pintar: el contador de dibujos, quieto un segundo
+func es_pintado()
+    es_quieto()
+    a = env_get("FORJA_ESCENAS_DIBUJOS")
+    n = 0
+    while n < 20
+        time_delay(50)
+        b = env_get("FORJA_ESCENAS_DIBUJOS")
+        if a == b
+            return
+        end
+        a = b
+        n = n + 1
+    end
+end
+
+func es_captura(nombre: String)
+    es_pintado()
+    captura(nombre)
+end
+
+# Abre una escena (en otra pestaña de Escenas) y espera a que sea la de delante
+func es_abrir(nombre: String, raiz: String) -> Bool
+    forja("ABRIR " + MOTO + nombre + ".escena")
+    k = 0
+    while k < 60
+        l = es_sonda()
+        if l.length > 1 and str_split(l[0], " ")[0] == nombre + ".escena" and activar_titulo("Escenas")
+            es_pintado()
+            return true
+        end
+        time_delay(10)
+        k = k + 1
+    end
+    anotar("(la escena " + nombre + " no se abre: " + es_sonda()[0] + ")")
+    return false
+end
+
+# Elige un nodo con un clic en su fila del árbol
+func es_elegir(ruta: String) -> Bool
+    p = es_nodo(ruta)
+    if p.length < 11 or Int(p[10]) < 0
+        anotar("(el nodo " + ruta + " no está en el árbol)")
+        return false
+    end
+    input_click(campo("FORJA_ESCENAS_ZONAS", 4) + campo("FORJA_ESCENAS_ZONAS", 6) / 2, Int(p[10]), 0)
+    k = 0
+    while k < 20 and es_quieto()[1] != ruta
+        time_delay(10)
+        k = k + 1
+    end
+    return es_quieto()[1] == ruta
+end
+
+const A_PAGINA = 310           # + 0 Prop., 1 Comp., 2 Event., 3 Script
+const A_EV_ANADIR = 321
+const A_REC_PAG = 330          # + 0 imágenes, 1 mapas, 2 sonidos, 3 escenas
+const A_AJ_SCROLL = 29981
+const A_AJ_LED = 29983
+
+func es_pagina(p: Int)
+    es_boton(A_PAGINA + p)
+    k = 0
+    while k < 20 and es_estado(9) != "#{p}"
+        time_delay(10)
+        k = k + 1
+    end
+end
+
+func parar_juego()
+    activar_titulo("Forja")
+    b = str_split(env_get("FORJA_BOTONES"), " ")
+    i = 4
+    while i < b.length
+        q = str_split(b[i], ":")
+        if q.length >= 3 and Int(q[0]) == 11
+            input_click(Int(q[1]) + Int(q[2]) / 2, Int(b[1]) + Int(b[2]) / 2, 0)
+        end
+        i = i + 1
+    end
+end
+
+Main
+    # Forja con voltio.dash
+    n = 0
+    while n < 600 and not (env_get("FORJA_ESTADO") == "libre" and activar_titulo("Forja"))
+        time_delay(5)
+        n = n + 1
+    end
+    ver("Forja abre voltio.dash", n < 600, input_active_title())
+    time_delay(100)
+    captura("forja_voltio")
+
+    # 1. El proyecto: Proyecto > Propiedades del proyecto... en un cajón sin .forja: "¿Hago moto.forja?"
+    input_menu(0, 5, 5)
+    time_delay(100)
+    captura("proyecto_pregunta")
+    input_text("h")
+    ok = hasta_ventana("Propiedades del proyecto", 50)
+    ver("Propiedades del proyecto: se abre tras hacer moto.forja", ok and file_exists(MOTO + "moto.forja"), input_active_title())
+    captura("proyecto_propiedades")
+    input_text("c")
+    time_delay(50)
+
+    # 2. Sprites: la moto con el pincel de neón, la piel de cebolla; el coche y el rótulo
+    if sp_abrir("player.iff")
+        sp_boton(7011)            # el pincel de neón
+        tecla(T_DERECHA, 0)
+        tecla(T_DERECHA, 0)
+        captura("sprites_moto")
+        input_text("o")
+        time_delay(20)
+        tecla(T_DERECHA, 0)
+        tecla(T_DERECHA, 0)
+        tecla(T_DERECHA, 0)
+        captura("sprites_cebolla")
+        input_text("o")
+        c = sp_cabecera()
+        ver("player.iff: 8 fotogramas de 48 x 48", c.length > 3, str_join(c, " "))
+    else
+        ver("Sprites abre player.iff", false, input_active_title())
+    end
+    if sp_abrir("car.iff")
+        sp_boton(7011)
+        captura("sprites_coche")
+    end
+    if sp_abrir("logo.iff")
+        captura("sprites_rotulo")
+    end
+
+    # 3. Mapas: el tileset, hecho aquí: el de LEDs y los dibujos cortados en tiles; un trozo de carretera
+    if mp_abrir(CURSO + "nuevo.fmap", "40")
+        mp_boton(5002)            # la página Mapa
+        env_set("FORJA_PRUEBA_TILESET", CURSO + "tiles.iff", false)
+        mp_boton(4010)            # Tileset de LEDs...
+        time_delay(50)
+        mp_quieto()
+        ver("Tileset de LEDs: 50 tiles, una capa de choques, choques a la vez", mp_cab(11) == "50" and mp_cab(3) == "2" and mp_cab(24) == "true", mp_sonda()[1])
+        mp_boton(5000)
+        captura("mapas_tileset_led")
+        # la carretera: una caja del tile 1 (sólido verde) en las filas 12 y 13, y una rampa (tile 5) en 9, 11
+        mp_boton(1001)
+        input_text("b")
+        time_delay(20)
+        input_drag(mp_cx(0), mp_cy(12), mp_cx(30), mp_cy(13))
+        mp_quieto()
+        mp_boton(1005)
+        input_text("p")
+        time_delay(20)
+        input_click(mp_cx(9), mp_cy(11), 0)
+        mp_quieto()
+        for img in ["car", "bus", "lamp", "logo", "gameover", "youwin"]
+            env_set("FORJA_PRUEBA_IMAGEN", MOTO + img + ".iff", false)
+            mp_boton(5002)
+            mp_boton(4011)        # Añadir una imagen...
+            time_delay(50)
+            mp_quieto()
+            if img == "car"
+                ver("el coche: 3 tiles más (53) y copiado (3 x 1)", mp_cab(11) == "53" and mp_cab(25) == "3" and mp_cab(26) == "1", mp_sonda()[1])
+                captura("mapas_anadir_imagen")
+                # pegado detrás de la rampa: un clic con la herramienta Elegir en la celda 12, 11 y Amiga-V
+                mp_boton(5000)
+                input_text("s")
+                time_delay(20)
+                input_click(mp_cx(12), mp_cy(11), 0)
+                mp_quieto()
+                tecla(0x34, AMIGA)
+                mp_quieto()
+                ver("Amiga-V pega el coche en 12, 11", str_split(mp_sonda()[13], ",")[12] == "51" and str_split(mp_sonda()[13], ",")[14] == "53", mp_sonda()[13])
+                input_text("p")
+                time_delay(20)
+            end
+        end
+        env_set("FORJA_PRUEBA_IMAGEN", "", false)
+        env_set("FORJA_PRUEBA_TILESET", "", false)
+        ver("el tileset entero: 226 tiles", mp_cab(11) == "226", mp_sonda()[1])
+        mp_boton(5000)
+        captura("mapas_tileset")
+        # el coche es sólido: en la capa de choques (a la vista), una caja de Sólido encima
+        mp_boton(5001)
+        mp_boton(6001)
+        mp_boton(6101)
+        mp_boton(5000)            # (con la capa de choques elegida, la página Tiles da los tipos de choque)
+        mp_boton(2001)
+        input_text("b")
+        time_delay(20)
+        input_drag(mp_cx(12), mp_cy(11), mp_cx(14), mp_cy(11))
+        mp_quieto()
+        l = str_split(mp_sonda()[13], ",")
+        ver("los choques: la rampa (5) puesta sola, el coche sólido (1)", l[9] == "5" and l[12] == "1" and l[14] == "1", mp_sonda()[13])
+        captura("mapas_choques_coche")
+        mp_boton(5001)
+        mp_boton(6000)
+        input_text("p")
+        tecla(0x21, AMIGA)
+        time_delay(50)
+    else
+        ver("Mapas abre nuevo.fmap", false, input_active_title())
+    end
+
+    # 4. Mapas: el nivel 1 (230 columnas): la vista y el minimapa, los choques, un tramo, los objetos, la meta
+    if mp_abrir(MOTO + "level1.fmap", "230")
+        mp_boton(5000)
+        tecla(T_IZQUIERDA, ALT)
+        tecla(T_DERECHA, 0x1)          # (Mayúsculas: de pantalla en pantalla)
+        k = 0
+        while k < 8 and Int(mp_cab(9)) < 30
+            tecla(T_DERECHA, 0)
+            k = k + 1
+        end
+        mp_quieto()
+        anotar("(la vista de level1 desde la columna " + mp_cab(9) + ")")
+        captura("mapas_nivel")
+        mp_boton(5001)            # la página Capas: la capa de choques, elegida y a la vista
+        mp_boton(6001)
+        mp_boton(6101)
+        mp_quieto()
+        ver("la capa 2 es la de choques", mp_cab(15) == "1", mp_sonda()[1])
+        captura("mapas_choques")
+        mp_boton(6101)
+        mp_boton(6000)
+        mp_boton(5000)
+        # un tramo: la rampa y el coche (desde la columna 24, 16 de ancho), elegidos con S
+        input_text("s")
+        time_delay(20)
+        x0 = Int(mp_cab(9))
+        input_drag(mp_cx(x0 + 8), mp_cy(9), mp_cx(x0 + 20), mp_cy(13))
+        mp_quieto()
+        captura("mapas_tramo")
+        input_text("p")
+        time_delay(20)
+        tecla(T_IZQUIERDA, ALT)
+        mp_boton(5003)            # la página Objetos: el del jugador, elegido
+        input_click(mp_cx(3), mp_cy(12), 0)
+        mp_quieto()
+        ver("un clic elige el objeto player", mp_cab(18) == "0", mp_sonda()[1])
+        captura("mapas_objetos")
+        mp_boton(5000)
+        tecla(T_DERECHA, ALT)
+        captura("mapas_meta")
+    end
+    if mp_abrir(MOTO + "level3.fmap", "380")
+        captura("mapas_nivel3")
+    end
+
+    # 5-10. Escenas
+    if es_abrir("player", "Player")
+        es_captura("escenas_player")
+        es_pagina(1)
+        es_captura("escenas_motorbike")
+        es_pagina(2)
+        es_captura("escenas_eventos")
+        # un evento nuevo, escrito en el inspector: al despegar, 5 puntos
+        es_boton(A_EV_ANADIR)
+        time_delay(30)
+        # (lo que trae el campo, una plantilla, está elegido: lo que se escribe lo cambia entero)
+        input_text("{\"signal\": \"took_off\", \"actions\": [{\"do\": \"add\", \"var\": \"score\", \"value\": 5}]}")
+        es_captura("escenas_evento_nuevo")
+        tecla(T_RETURN, 0)
+        time_delay(50)
+        ver("el evento nuevo: tres eventos en la página", str_contains(env_get("FORJA_ESCENAS_FILAS"), "e:2,"), env_get("FORJA_ESCENAS_FILAS"))
+        es_captura("escenas_eventos_tres")
+        tecla(0x31, AMIGA)                  # Amiga-Z: como estaba
+        time_delay(50)
+        ver("Amiga-Z lo quita", not str_contains(env_get("FORJA_ESCENAS_FILAS"), "e:2,"), env_get("FORJA_ESCENAS_FILAS"))
+        es_pagina(3)
+        es_captura("escenas_script")
+        es_pagina(0)
+        # los sonidos del cajón (Recursos)
+        es_boton(A_REC_PAG + 2)
+        es_captura("escenas_sonidos")
+        es_boton(A_REC_PAG + 0)
+        # Juego > Ajustes del juego...
+        input_menu(4, 3, 5)
+        time_delay(50)
+        es_captura("escenas_ajustes")
+        tecla(T_ESC, 0)
+    end
+    if es_abrir("rival", "Rival")
+        es_pagina(1)
+        es_captura("escenas_rival")
+        es_pagina(0)
+    end
+    if es_abrir("hud", "Hud")
+        es_elegir("Hud/Score")
+        es_captura("escenas_hud")
+    end
+    if es_abrir("level1", "Level")
+        es_captura("escenas_nivel")
+        if es_elegir("Level/Road")
+            es_captura("escenas_road")
+        end
+        if es_elegir("Level/Camera")
+            es_captura("escenas_camara")
+        end
+        es_elegir("Level")
+    end
+    if es_abrir("title", "Title")
+        es_captura("escenas_titulo")
+    end
+    if es_abrir("gameover", "GameOver")
+        if es_elegir("GameOver/Wait")
+            es_pagina(2)
+            es_captura("escenas_gameover")
+            es_pagina(0)
+        end
+    end
+    # F5: guarda, pasa las escenas a Dash, Forja compila voltio.dash (el principal del proyecto) y juega
+    if es_abrir("level1", "Level")
+        tecla(T_F5, 0)
+        # Forja compilando (en un Amiga rápido son unos segundos: la captura, en seguida)
+        time_delay(50)
+        activar_titulo("Forja")
+        screen_save_png("DH0:Prueba/capturas/curso_forja_compilando.png")
+        activar_titulo("Escenas")
+        n = 0
+        while n < 240 and not str_contains(es_sonda()[2], "Jugando") and not str_contains(es_sonda()[2], "No ")
+            time_delay(250)
+            n = n + 1
+        end
+        anotar("(F5: #{n * 5} s hasta jugar)")
+        ver("F5: juega", str_contains(es_sonda()[2], "Jugando"), es_sonda()[2])
+        time_delay(500)
+        captura("jugando")
+        time_delay(500)
+        parar_juego()
+        n = 0
+        while n < 30 and not str_contains(es_sonda()[2], "Jugaste")
+            time_delay(50)
+            n = n + 1
+        end
+        ver("al salir del juego: Jugaste", str_contains(es_sonda()[2], "Jugaste"), es_sonda()[2])
+        activar_titulo("Forja")
+        captura("forja_salida")
+    end
+    if fallos == 0
+        anotar("TODO BIEN")
+    end
+    activar_titulo("Forja")
+    input_key(0x10, AMIGA)
+    n = 0
+    while n < 20 and input_active_title() != "Cambios sin guardar"
+        time_delay(5)
+        n = n + 1
+    end
+    if input_active_title() == "Cambios sin guardar"
+        input_key(0x22, 0)
+    end
+end

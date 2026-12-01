@@ -1,4 +1,4 @@
-; Texts of /home/freemem/Projects/forja/.worktrees/mapas-moto/extensiones/Mapas/editor_mapas.dash (tools/catalogo.py)
+; Texts of /home/freemem/Projects/forja/.worktrees/curso-moto/extensiones/Mapas/editor_mapas.dash (tools/catalogo.py)
 ;
 MSG_1 (1//)
 Mapas
@@ -364,6 +364,16 @@ MSG_259 (259//)
 Tileset de LEDs
 MSG_260 (260//)
 Tileset de LEDs: %1. Diez tiles por color (sólido, plataforma, escalera, daño, rampas y cuestas); pintarlos pone su choque.
+MSG_261 (261//)
+El mapa aún no tiene tileset: elige uno o haz el de LEDs.
+MSG_262 (262//)
+La imagen está vacía: no hay tiles que añadir.
+MSG_263 (263//)
+Añadir una imagen...
+MSG_264 (264//)
+Imagen para el tileset
+MSG_265 (265//)
+%1 tiles nuevos, desde el %2, guardados en el tileset. La imagen está copiada: Amiga-V la pega donde tocaste.
 MSG_300 (300//)
 Un sprite de hardware no tiene sitio para la paleta LED (16 colores): T lo pasa a acoplado o a BOB.
 MSG_301 (301//)

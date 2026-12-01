@@ -87,6 +87,22 @@ Decisiones del usuario sobre la sección 10 del diseño:
 - `tools/paquete.py` pone junto a la extensión `fragua.json` y la orden `Escena`, de Fragua (`FRAGUA_DIR`, tercer
   argumento; por defecto `~/Projects/fragua`).
 
+### 2026-12-01: lo que pidió el curso de la moto (rama `curso-moto`, lo pidió el usuario)
+El curso de Voltio (`docs/tutorial/moto.md` de Fragua) se hizo en Forja de verdad, y salieron tres huecos:
+- **Eventos en el inspector.** La página Event. solo los enseñaba. Ahora Return en un evento lo escribe en JSON (la
+  señal y sus acciones), una fila vacía lo quita y **+ Evento** abre uno nuevo con una plantilla. Comprueba que cada
+  acción existe en la API (si no, dice cuáles hay). Con deshacer. La hoja de eventos con listas sigue en la fase 5.
+- **Mapas: "Añadir una imagen..."** (página Mapa): un dibujo de Sprites más grande que un tile (coche, autobús,
+  rótulo) se corta en tiles al final del tileset, que se guarda, y queda copiado para pegarlo con Amiga-V. Con el
+  tileset de LEDs y los seis dibujos de Voltio da su `tiles.iff` igual, píxel a píxel. "Choques a la vez" ya no toca
+  el choque de los tiles que van detrás de los de LEDs (un coche pintado ponía sólido, plataforma y escalera).
+- **Mapas: las clases de objeto se guardan en inglés** (`player`, `door`...), como las usan Fragua y sus ejemplos;
+  se enseñan en el idioma del usuario. Con Forja en castellano se guardaba "jugador" y la escena de Fragua no la
+  encontraba.
+- `tests/curso_moto.sh <Dash> <Fragua> [cajón]`: el usuario de prueba del curso. Recorre Voltio con las tres
+  extensiones, hace el proyecto, el tileset y un evento, juega con F5 y deja las capturas del curso. Pasa entera en
+  RTG (`sys32rtg8`).
+
 ## Lo que falta (de las fases 0 a 4)
 
 - Fase 0: las otras cinco plantillas de juego (cenital, matamarcianos, puzle, carreras, isométrico) como proyectos.

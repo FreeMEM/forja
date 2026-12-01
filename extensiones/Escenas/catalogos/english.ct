@@ -650,9 +650,6 @@ No behaviours.
 MSG_1405
 No events.
 ; Sin eventos.
-MSG_1406
-The event sheet comes in phase 5: today they are shown here and changed in the file.
-; La hoja de eventos llega en la fase 5: hoy se ven aquí y se cambian en el fichero.
 MSG_1407
 script
 ; script
@@ -956,3 +953,27 @@ Settings saved in juego.fragua and juego.dash; %1 now opens the screen with game
 MSG_1657
 Settings saved in juego.fragua and juego.dash (game_screen).
 ; Ajustes guardados en juego.fragua y juego.dash (game_screen).
+MSG_1660
+(a new event)
+; (un evento nuevo)
+MSG_1661
+Return on an event writes it in JSON: the signal and its actions. Empty, it goes.
+; Return en un evento lo escribe en JSON: la señal y sus acciones. Vacío, lo quita.
+MSG_1662
+remove an event from %1
+; quitar un evento de %1
+MSG_1663
+Expected {\"signal\": \"crashed\", \"actions\": [{\"do\": \"sound\", \"file\": \"crash.8svx\"}]}
+; Se espera {\"signal\": \"crashed\", \"actions\": [{\"do\": \"sound\", \"file\": \"crash.8svx\"}]}
+MSG_1664
+That action does not exist: %1. They are: 
+; Esa acción no existe: %1. Son: 
+MSG_1665
+add an event to %1
+; añadir un evento a %1
+MSG_1666
++ Event
+; + Evento
+MSG_1667
+The signal and its actions, in JSON. Actions: 
+; La señal y sus acciones, en JSON. Acciones: 
