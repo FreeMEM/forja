@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""El paquete de Forja: el cajón Forja con sus iconos y sus extensiones (Extensiones/Git, Inferencia, Sprites y Mapas), y el .lha. dashc
+"""El paquete de Forja: el cajón Forja con sus iconos y sus extensiones (Extensiones/Git, Inferencia, Sprites, Mapas, Escenas...), y el .lha. dashc
 y dashgit no van dentro: son de Dash.
 
-    python3 tools/paquete.py 0.1 [DASH_DIR]   →  build/paquete/Forja/...  y  build/forja-0.1.lha
+    python3 tools/paquete.py 0.1 [DASH_DIR] [FRAGUA_DIR]   →  build/paquete/Forja/...  y  build/forja-0.1.lha
 
 Compila src/main.dash con el ./dash de DASH_DIR (por defecto ~/Projects/FreeMEMLang). Los iconos son .info
 clásicos de 4 colores (tools/iconos_wb.py, el generador de Tachyon). El lha de 68k (/opt/amiga/bin/lha) guarda
 bien los atributos y los nombres en Latin-1.
+
+Junto a la extensión Escenas van la API de Fragua (fragua.json) y su orden Escena (tools/escena.dash), de FRAGUA_DIR (por
+defecto ~/Projects/fragua): el editor de escenas los busca en su cajón.
 """
 
 import os
@@ -47,6 +50,7 @@ def situar(icono, x, y):
 def main():
     version = sys.argv[1] if len(sys.argv) > 1 else "0.0"
     dash = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.home() / "Projects/FreeMEMLang"
+    fragua = Path(sys.argv[3]) if len(sys.argv) > 3 else Path.home() / "Projects/fragua"
     build = raiz / "build"
     build.mkdir(exist_ok=True)
     subprocess.run([str(dash / "dash"), str(raiz / "src/main.dash"), "-o", str(build / "Forja")], check=True)
@@ -89,6 +93,13 @@ def main():
         subprocess.run([str(dash / "dash"), str(fuente), "-o", str(ext / prog)], check=True)
         os.chmod(ext / prog, 0o755)
         (ext / "manifiesto.txt").write_bytes(man.read_text().encode("latin-1", "replace"))
+        if d.name == "Escenas":
+            # lo que el editor de escenas necesita de Fragua, en su cajón: la API y la orden Escena
+            if not (fragua / "api/fragua.json").exists():
+                sys.exit("No encuentro Fragua en %s (su api/fragua.json): dalo como tercer argumento" % fragua)
+            shutil.copy(fragua / "api/fragua.json", ext / "fragua.json")
+            subprocess.run([str(dash / "dash"), "escena.dash", "-o", str(ext / "Escena")], cwd=fragua / "tools", check=True)
+            os.chmod(ext / "Escena", 0o755)
     (caj / "lib").mkdir()
     shutil.copy(raiz / "lib/forja.dash", caj / "lib/forja.dash")
     # sync.dash (pistas de sincronía y medidor, para demos y juegos: la extensión Demos), también fuera de la plantilla
