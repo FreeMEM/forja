@@ -274,10 +274,12 @@ Main
             ver("F5: juega", str_contains(mensaje(), "Jugando"), mensaje())
             time_delay(150)
             screen_save_png("DH0:Prueba/capturas/escenas_juego.png")
-            tecla(T_ESC, 0)
+            # Esc acaba el juego; el juego mira el teclado en cada fotograma (key_down) y una pulsación corta mientras
+            # carga se le escapa: se repite hasta que acaba
             n = 0
-            while n < 60 and not str_contains(sonda()[2], "Jugaste")
-                time_delay(50)
+            while n < 20 and not str_contains(sonda()[2], "Jugaste")
+                tecla(T_ESC, 0)
+                time_delay(100)
                 n = n + 1
             end
             ver("al salir del juego: Jugaste", str_contains(mensaje(), "Jugaste") and str_starts(input_active_title(), "Escenas"), mensaje() + " / " + input_active_title())
