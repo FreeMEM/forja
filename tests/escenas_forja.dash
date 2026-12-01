@@ -91,7 +91,7 @@ end
 # Espera (8 s como mucho) a que el campo i de la primera línea de la sonda valga v
 func hasta_estado(i: Int, v: String) -> Bool
     n = 0
-    while n < 40
+    while n < 25
         p = str_split(sonda()[0], " ")
         if p.length > i and p[i] == v
             return true
@@ -304,7 +304,7 @@ Main
         captura("comportamientos")
         # los recursos: Tab hasta ellos (en la pequeña) y una imagen puesta con Return dentro del cuerpo
         k = 0
-        while k < 4 and estado(8) != "3"
+        while k < 4 and not hasta_estado(8, "3")
             tecla(T_TAB, 0)
             k = k + 1
         end
