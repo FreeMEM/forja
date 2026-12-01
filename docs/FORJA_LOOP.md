@@ -758,3 +758,15 @@ VS Code.
     propio añadido con la ventana abierta la cierra y la abre.
   - **Falta en Dash**: nada nuevo (lo de la lista de `remate` llegó en PR #193; `env_get_text` aún no se usa: la sesión y
     `ENV:FORJA_PANELES` siguen con el carácter 30).
+- 2026-12-01, rama `mapas-moto` (para el juego de motos de Fragua, paso I4; lo pidió el usuario):
+  - **Mapas para niveles largos de lado** (`docs/MAPAS_DISENO.md`, sección 10): minimapa debajo de la vista (clic o
+    arrastre para ir), Alt + flechas, la rueda a los lados, "Ancho x 2"; tramos con la herramienta Elegir (S): copiar,
+    cortar, pegar, repetir a la derecha (Amiga-D), insertar y vaciar, con todas las capas y los objetos; las rampas y
+    cuestas de Fragua en la capa de choques; las clases coche, autobús y rival; el tileset de LEDs y "Choques a la vez".
+    Hasta 1024 columnas: el tope de Dash.
+  - **Luces en Sprites:** botón Paleta LED (la de `led_palette` de Fragua) y el pincel Normal, Neón o LED (M) para el
+    lápiz, la línea, la caja y el relleno; un tono no tapa a otro más encendido.
+  - **Escenas:** Motorbike en "¿Qué quieres que haga?" y los ajustes del juego (scroll y paleta LED); ver
+    `docs/ESCENAS_LOOP.md`. `tools/paquete.py` pone `fragua.json` y `Escena` junto a Escenas.
+  - Pruebas nuevas: `mapas_largos`, `mapas_largo_forja`, `sprites_luces`, `sprites_luces_forja` y `escenas_moto`
+    (`tests/LEEME.md`). En RTG (`sys32rtg8`) la vista de un nivel de 600 columnas se pinta en 15-45 ms.

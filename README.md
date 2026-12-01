@@ -232,6 +232,11 @@ vuelven a abrir la próxima vez con la sesión.
   - Animar: Espacio pone en marcha la vista animada; + y - cambian la velocidad.
   - Tamaño: Ctrl + flechas, o la pestaña Tamaño (ancho, alto, colores); T pasa de sprite de hardware a BOB.
   - C copia al portapapeles las líneas de Dash que lo cargan, con sus colores y cómo animarlo.
+  - Luces (para juegos con aspecto de LEDs, como los de Fragua): el botón Paleta LED pone la de `led_palette` (negro y
+    cinco colores de tres tonos: halo, encendido y centro). El pincel (Normal, Neón o LED; M los cambia) pinta con el
+    lápiz, la línea y la caja: Neón, un tubo con el centro casi blanco, el color y un halo tenue; LED, puntos
+    encendidos con su halo en la rejilla de Fragua (uno cada 4 píxeles), y el relleno los pone en toda la zona. El color
+    elegido dice qué color LED; un trazo no apaga a otro.
 
   ![El editor de sprites con una nave de 4 fotogramas](docs/img/sprites.png)
 - **Mapas de tiles** (la extensión Mapas): los ficheros `.fmap` (IFF `FORM FMAP`) se abren en su ventana, y
@@ -248,6 +253,17 @@ vuelven a abrir la próxima vez con la sesión.
     el que hay; arrastrando se mueve y Supr lo quita. Pueden llevar un sprite. El juego los busca con
     `tilemap_object_find`.
   - Amiga-Z y Amiga-R deshacen y rehacen; C copia las líneas de Dash que lo cargan y lo pintan.
+  - Niveles largos (de hasta 1024 columnas): debajo de la vista, un minimapa con el mapa entero; un clic o arrastrar
+    en él lleva la vista ahí. Alt + flechas va al principio o al final; la rueda va a los lados si el mapa cabe de
+    alto. "Ancho x 2" (página Mapa) lo alarga.
+  - Tramos: S elige un trozo arrastrando; Amiga-C lo copia (todas las capas y sus objetos), Amiga-X lo corta,
+    Amiga-V lo pega donde está lo elegido, Amiga-D lo repite justo a la derecha (otra vez, otra copia) e Amiga-I lo
+    inserta corriendo a la derecha lo que hay; Supr lo vacía. También con los botones de la página Tiles.
+  - Rampas: la capa de choques tiene también las rampas y cuestas de Fragua (`TILE_SLOPE_*`), que se ven con su
+    forma. Los objetos traen las clases de un juego de motos: coche, autobús y rival.
+  - "Tileset de LEDs..." (página Mapa) hace un tileset con la paleta LED: diez tiles por color, uno por tipo de choque
+    (sólido, plataforma, escalera, daño, rampas y cuestas), rellenos de LEDs como `led_tile` de Fragua. Con él,
+    "Choques a la vez" pone el choque de cada tile al pintarlo (en espejo, la rampa contraria).
 
   ![El editor de mapas con un nivel de 40 x 20](docs/img/mapas.png)
 

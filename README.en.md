@@ -220,6 +220,11 @@ again next time with the session.
   - Animation: Space starts the animated preview; + and - change the speed.
   - Size: Ctrl + arrows, or the Size tab (width, height, colours); T turns a hardware sprite into a BOB.
   - C copies to the clipboard the Dash lines that load it, with its colours and how to animate it.
+  - Lights (for games that look like LEDs, like Fragua's): the LED palette button sets the one of `led_palette`
+    (black and five colours of three tones: glow, lit and core). The brush (Normal, Neon or LED; M switches) paints
+    with the pencil, the line and the box: Neon, a tube with an almost white core, the colour and a dim glow; LED, lit
+    dots with their glow on Fragua's grid (one every 4 pixels), and the fill puts them all over the area. The chosen
+    colour says which LED colour; a stroke does not dim another.
 
   ![The sprite editor with a 4-frame ship](docs/img/sprites-en.png)
 - **Tile maps** (the Mapas extension): `.fmap` files (IFF `FORM FMAP`) open in its window, and Amiga-B also makes a new map. The
@@ -236,6 +241,17 @@ again next time with the session.
     one there; dragging moves it and Del removes it. They can have a sprite. The game finds them with
     `tilemap_object_find`.
   - Amiga-Z and Amiga-R undo and redo; C copies the Dash lines that load and draw it.
+  - Long levels (up to 1024 columns): under the view, a minimap with the whole map; a click or a drag on it takes the
+    view there. Alt + arrows goes to the start or the end; the wheel scrolls sideways if the map fits in height.
+    "Width x 2" (Map page) makes it longer.
+  - Stretches: S selects a piece by dragging; Amiga-C copies it (all the layers and their objects), Amiga-X cuts it,
+    Amiga-V pastes it where the selection is, Amiga-D repeats it just to the right (again, another copy) and Amiga-I
+    inserts it pushing what is there to the right; Del clears it. Also with the buttons of the Tiles page.
+  - Ramps: the collision layer also has Fragua's ramps and slopes (`TILE_SLOPE_*`), shown with their shape. Objects
+    bring the kinds of a motorbike game: car, bus and rival.
+  - "LED tileset..." (Map page) makes a tileset with the LED palette: ten tiles a colour, one for each collision kind
+    (solid, platform, ladder, damage, ramps and slopes), filled with LEDs like Fragua's `led_tile`. With it,
+    "Collisions too" sets each tile's collision as you paint it (mirrored, the opposite ramp).
 
   ![The map editor with a 40 x 20 level](docs/img/mapas.png)
 
