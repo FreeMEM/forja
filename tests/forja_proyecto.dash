@@ -91,6 +91,36 @@ func esperar_ventana(titulo: String) -> Bool
     return true
 end
 
+# Un clic en una fila del panel del proyecto ("Contar/", "/"); espera a que el panel cambie
+func clic_panel(nombre: String) -> Bool
+    lista = env_get("FORJA_FICHEROS")
+    p = str_split(env_get("FORJA_PROYECTO"), " ")
+    i = -1      # (lo primero de la lista es el cajón)
+    for f in str_split(lista, "|")
+        if f == nombre and p.length >= 3
+            w = window_find("Forja")
+            if w != 0
+                window_found_activate(w)
+                time_delay(10)
+            end
+            x = Int(p[0]) + 20
+            y = Int(p[1]) + i * Int(p[2]) + Int(p[2]) / 2
+            input_move(x, y)
+            time_delay(5)
+            input_click(x, y, 0)
+            n = 0
+            while n < 40 and env_get("FORJA_FICHEROS") == lista
+                time_delay(5)
+                n = n + 1
+            end
+            time_delay(25)
+            return n < 40
+        end
+        i = i + 1
+    end
+    return false
+end
+
 Main
     run_command("Run >NIL: DH0:Forja/Forja")
     ver("Forja contesta", esperar_puerto(), "")
@@ -179,15 +209,30 @@ Main
         n = n + 1
     end
     ver("Forja se cierra", window_find("Forja") == 0, "")
-    # un cajón con un .forja roto: lo dice una vez y sigue (lo reintentaba en cada evento, sin parar)
-    dir_create("DH0:Roto")
-    file_write_text("DH0:Roto/roto.forja", "{ \"forja\" 1")
-    file_write_text("DH0:Roto/main.dash", "Main\n    Print \"hola\"\nend\n")
-    run_command("Run >NIL: DH0:Forja/Forja DH0:Roto/main.dash")
+    # un cajón con un .forja roto: lo dice una vez y sigue (lo reintentaba en cada evento, sin parar). Aroto, para que
+    # quede arriba en el panel, que en 640x256 enseña pocas filas
+    dir_create("DH0:Proyectos/Aroto")
+    file_write_text("DH0:Proyectos/Aroto/roto.forja", "{ \"forja\" 1")
+    file_write_text("DH0:Proyectos/Aroto/main.dash", "Main\n    Print \"hola\"\nend\n")
+    run_command("Run >NIL: DH0:Forja/Forja DH0:Proyectos/Aroto/main.dash")
     ver("arranca con un .forja roto en el cajón", esperar_puerto(), "")
     time_delay(100)
     veces = str_split(rexx("SALIDA"), "roto.forja").length - 1
     ver("y lo dice una vez", veces == 1, "#{veces}")
+    # y desde ahí, con clics en el panel: un .forja bueno se abre al entrar en su cajón, al cambiar a otro y al volver
+    ver("clic: al cajón de arriba", clic_panel("/"), env_get("FORJA_FICHEROS"))
+    ver("clic: Contar", clic_panel("Contar/"), env_get("FORJA_FICHEROS"))
+    ver("Contar es el proyecto", rexx("PROPIEDAD nombre") == "Contar", rexx("PROPIEDAD ruta"))
+    clic_panel("/")
+    ver("clic: Cueva", clic_panel("Cueva/"), env_get("FORJA_FICHEROS"))
+    ver("Cueva es el proyecto", rexx("PROPIEDAD nombre") == "Cueva", rexx("PROPIEDAD ruta"))
+    clic_panel("/")
+    clic_panel("Contar/")
+    ver("y Contar al volver", rexx("PROPIEDAD nombre") == "Contar", rexx("PROPIEDAD ruta"))
+    clic_panel("/")
+    ver("clic: el roto otra vez", clic_panel("Aroto/"), env_get("FORJA_FICHEROS"))
+    veces = str_split(rexx("SALIDA"), "roto.forja").length - 1
+    ver("lo dice otra vez, y nada más", veces == 2, "#{veces}")
     w = window_find("Forja")
     if w != 0
         window_found_activate(w)
