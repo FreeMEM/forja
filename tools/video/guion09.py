@@ -48,6 +48,19 @@ S_ACABO = tt("acabó con código", "ended with code")
 S_COMPILADO = tt("Compilado en", "Compiled in")
 S_CAMBIAR = tt("Cambiar:", "Change:")
 S_BIEN = tt("2 bien", "2 passed")
+# lo que se busca y se escribe en el código del juego (la plantilla sale en la lengua del Amiga desde la 0.8.1)
+C_MARCADOR = tt("func pintar_marcador", "func draw_score")
+C_CELDA = tt("func pintar_celda", "func draw_cell")
+C_SALUDAR = tt("func saludar", "func greet")
+C_FUNC = tt("func saludar(nombre: String) -> String", "func greet(name: String) -> String")
+C_RETURN = tt('return "Hola, " + nombre', 'return "Hello, " + name')
+C_ERROR = tt("Print salud(nombre)", "Print gree(name)")
+C_ESQUEMA = tt("marc", "scor")
+C_IRA = tt("hacer_j", "make_p")
+C_IZQUIERDA = tt("const IZQUIERDA", "const LEFT")
+C_VIDAS = tt("const VIDAS = 3", "const LIVES = 3")
+C_COMMIT = tt("Anado las vidas", "Add the lives")
+C_PEDIR = tt("Muestra tambien las vidas", "Show the lives too")
 
 CTRL, MAYUS, ALT, AM, LAM = 0x08, 0x01, 0x10, 0x80, 0x40
 PROY = "MyFiles:Proyectos"
@@ -434,13 +447,13 @@ try:
             r.marcar("salida", *salida, 1.6)
             r.hasta(fin)
             # una función nueva, en la línea en blanco entre dos funciones
-            n = linea_con(NAVE, "func pintar_marcador") - 1
+            n = linea_con(NAVE, C_MARCADOR) - 1
             abrir_en(NAVE, n, pausa=1.5)
             a_forja_editor = None
             fin = voz("editor_2"); r.rasgo("pares")
-            escribir("func saludar(nombre: String) -> String")
+            escribir(C_FUNC)
             k("ret", 0, 0.5)
-            escribir('return "Hola, " + nombre')
+            escribir(C_RETURN)
             r.hasta(fin)
             k("down"); agente.combo(raw("right"), ALT); time.sleep(0.3)      # tras el end, con su línea en blanco
             k("ret", 0, 0.4)
@@ -460,14 +473,14 @@ try:
             # esquema
             fin = voz("editor_4"); r.rasgo("esquema")
             k("o", CTRL, 1.5)
-            escribir("marc", 0.15)
+            escribir(C_ESQUEMA, 0.15)
             time.sleep(1.0)
             k("ret", 0, 1.0)
             r.hasta(fin)
             # ir a un nombre
             fin = voz("editor_5"); r.rasgo("simbolo")
             k("t", CTRL, 1.5)
-            escribir("hacer_j", 0.15)
+            escribir(C_IRA, 0.15)
             time.sleep(1.0)
             k("ret", 0, 1.0)
             r.hasta(fin)
@@ -486,7 +499,7 @@ try:
             cerrar_ventanas(T_BUSCAR)
             # plegar
             fin = voz("editor_7"); r.rasgo("plegar")
-            abrir_en(NAVE, linea_con(NAVE, "func pintar_celda") + 2, pausa=1.3)
+            abrir_en(NAVE, linea_con(NAVE, C_CELDA) + 2, pausa=1.3)
             k("f4", 0, 1.5)
             time.sleep(1.5)
             k("f4", 0, 1.0)
@@ -535,12 +548,12 @@ try:
             if DESDE == "errores":
                 rx(f"ABRIR '{NAVE}' 1", pausa=2.0)
             a_forja()
-            n = linea_con(NAVE, "func saludar")
+            n = linea_con(NAVE, C_SALUDAR)
             abrir_en(NAVE, n, pausa=1.5)
             agente.combo(raw("right"), ALT); time.sleep(0.3)
             fin = voz("errores_1"); r.rasgo("errores")
             k("ret", 0, 0.4)
-            escribir("Print salud(nombre)")
+            escribir(C_ERROR)
             time.sleep(0.5)
             guardar()
             esperar_estado("libre", 15); time.sleep(2.0)
@@ -648,10 +661,10 @@ try:
             r.marcar("rama", f[1] + f[3] - 320, f[2] + 4, 300, 28, 3.0)
             r.hasta(fin)
             fin = voz("git_2"); r.rasgo("rayas")
-            abrir_en(NAVE, linea_con(NAVE, "const IZQUIERDA"), pausa=1.5)
+            abrir_en(NAVE, linea_con(NAVE, C_IZQUIERDA), pausa=1.5)
             agente.combo(raw("right"), ALT); time.sleep(0.3)
             k("ret", 0, 0.4)
-            escribir("const VIDAS = 3")
+            escribir(C_VIDAS)
             time.sleep(0.5)
             guardar()
             time.sleep(3.0)
@@ -667,7 +680,7 @@ try:
             r.hasta(fin)
             fin = voz("git_4"); r.rasgo("commit")
             ps.uno(f[1] + 146, f[2] + f[4] - 122, 0.8); time.sleep(0.4)
-            escribir("Anado las vidas", 0.12)
+            escribir(C_COMMIT, 0.12)
             time.sleep(0.6)
             k("ret", 0, 3.0)
             r.hasta(fin)
@@ -687,7 +700,7 @@ try:
             # cambiar el código
             fin = voz("inferencia_2"); r.rasgo("cambiarcod")
             k("c", CTRL | ALT, 3.0)
-            escribir("Muestra tambien las vidas", 0.1)
+            escribir(C_PEDIR, 0.1)
             time.sleep(0.6)
             k("ret", 0, 0.3)
             f = ps.forja()
@@ -704,7 +717,7 @@ try:
             r.hasta(fin)
             # la prueba de saludar
             fin = voz("inferencia_4"); r.rasgo("prueba")
-            abrir_en(NAVE, linea_con(NAVE, "func saludar") + 1, pausa=1.5)
+            abrir_en(NAVE, linea_con(NAVE, C_SALUDAR) + 1, pausa=1.5)
             menu.elegir(640, 420, "Inferencia", "Escribir la prueba", pausa=0.6)
             esperar_salida(S_PESTANA, 40)
             time.sleep(2.0)
@@ -1073,6 +1086,8 @@ try:
             cx, cy = v[2] + v[4] // 2, v[3] + (24 + 30 + v[5] - 18) // 2      # el centro de la vista (entre la barra y la ayuda)
             fin = voz("taller_2"); r.rasgo("robot")
             r.marcar("taller", v[2] - 4, v[3] - 4, v[4] + 8, v[5] + 8, 2.0)
+            # cerca: la vista del robot (hasta 640x480 en el centro), y luego la escena, más abierta
+            r.acercar(cx - 360, cy - 288, 720, 576, DURA["taller_2"] + DURA["taller_3"] + 8.0)
             ps.arrastrar((cx - 120, cy), (cx + 120, cy), dur=3.0)               # la cámara gira alrededor del robot
             time.sleep(1.0)
             ps.arrastrar((cx + 120, cy + 20), (cx - 40, cy - 20), dur=2.5)
@@ -1087,6 +1102,7 @@ try:
             k("space"); time.sleep(3.5)                                          # el golpe entero
             r.hasta(fin)
             fin = voz("taller_4"); r.rasgo("escena")
+            r.acercar(cx - 440, cy - 352, 880, 704, DURA["taller_4"] + 3.0)
             k("3"); time.sleep(2.5)
             k("n"); time.sleep(1.5)                                              # la casa, 28 px encima del robot
             ps.arrastrar((cx, cy - 28), (cx - 52, cy - 52), dur=1.6)
