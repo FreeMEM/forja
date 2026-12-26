@@ -301,6 +301,16 @@ func pen_vista(rgb: Int) -> Int
     return pen_rgb((r << 8) | (g << 4) | b)
 end
 
+# Un rectángulo de la vista: en una pantalla de 16 a 32 bits, con su color exacto y sin lápices
+func rect_vista(x1: Int, y1: Int, x2: Int, y2: Int, rgb: Int)
+    if rtg_get_depth() > 8
+        gfx_blend_rect(x1, y1, x2, y2, ((rgb >> 8) & 15) * 0x110000 + ((rgb >> 4) & 15) * 0x1100 + (rgb & 15) * 0x11, 255)
+        return
+    end
+    gfx_pen(pen_vista(rgb))
+    gfx_rect(x1, y1, x2, y2)
+end
+
 func soltar_pens()
     for p in _pens_lista
         color_pen_free(p)
@@ -641,8 +651,7 @@ func copper_marcas_lista(x: Int, y: Int, ancho: Int, alto: Int, maximo: Int)
             gfx_rect(lx - 2, ly - 1, lx + 22 * ancho_letra, ly + alto_letra)
         end
         if color
-            gfx_pen(pen_vista(p.rgb))
-            gfx_rect(lx, ly, lx + 2 * ancho_letra, ly + alto_letra - 2)
+            rect_vista(lx, ly, lx + 2 * ancho_letra, ly + alto_letra - 2, p.rgb)
         else
             gfx_pen(tema.acento)
             gfx_rect(lx, ly + alto_letra / 2 - 1, lx + 2 * ancho_letra * p.rgb / maximo, ly + alto_letra / 2)
@@ -660,8 +669,7 @@ func _cu_franja(x: Int, y: Int, w: Int, h: Int, v: Int, color: Bool, maximo: Int
         gfx_pen(tema.fondo_panel)
         gfx_rect(x, y, x + w - 1, y + h - 1)
     elif color
-        gfx_pen(pen_vista(v))
-        gfx_rect(x, y, x + w - 1, y + h - 1)
+        rect_vista(x, y, x + w - 1, y + h - 1, v)
     else
         largo = (w - 1) * v / maximo
         gfx_pen(tema.fondo)
