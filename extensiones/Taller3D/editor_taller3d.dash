@@ -86,6 +86,10 @@ var esc_z: Float = -26.0
 var esc_zoom: Float = 2.0
 var moviendo: Bool = false
 
+# Dónde está la zona en la ventana: lo dibujado va desde la ventana y el ratón, desde la zona (en AmigaOS 4, con bordes
+# más anchos, los botones no respondían)
+var zona_x: Int = 0
+var zona_y: Int = 0
 # botones de la barra y de la linea de tiempo: x1, y1, x2, y2 y su orden
 var bot_x1: [Int] = []
 var bot_y1: [Int] = []
@@ -371,6 +375,8 @@ end
 
 func dibujar(x: Int, y: Int, ancho: Int, alto: Int)
     preparar_lapices()
+    zona_x = x
+    zona_y = y
     gfx_mode(0)
     bot_x1.clear()
     bot_y1.clear()
@@ -1000,6 +1006,7 @@ func hacer_ventana()
     lienzo = mui_canvas(480, 360)
     mui_window_end()
     mui_canvas_on_draw(lienzo, dibujar)
+    mui_canvas_buffered(lienzo, true)         # (la animación parpadeaba: borra y vuelve a pintar la vista entera)
     mui_canvas_on_input(lienzo, EV_LIENZO)
     mui_canvas_on_drag(lienzo, EV_ARRASTRE)
     mui_canvas_take_keys(lienzo, true)
@@ -1094,8 +1101,8 @@ end
 func evento(ev: Int) -> Bool
     if ev == EV_LIENZO
         w = mui_canvas_wheel(lienzo)
-        mx = mui_canvas_mouse_x(lienzo)
-        my = mui_canvas_mouse_y(lienzo)
+        mx = mui_canvas_mouse_x(lienzo) + zona_x
+        my = mui_canvas_mouse_y(lienzo) + zona_y
         if w != 0
             rueda(w)
         elif mui_canvas_button(lienzo) == 1
@@ -1106,7 +1113,7 @@ func evento(ev: Int) -> Bool
         cerrar_dicho = false
         redibujar()
     elif ev == EV_ARRASTRE
-        arrastrar(mui_canvas_mouse_x(lienzo), mui_canvas_mouse_y(lienzo), mui_canvas_drag(lienzo) == 2)
+        arrastrar(mui_canvas_mouse_x(lienzo) + zona_x, mui_canvas_mouse_y(lienzo) + zona_y, mui_canvas_drag(lienzo) == 2)
         redibujar()
     elif ev == EV_TIC
         tic_armado = false
