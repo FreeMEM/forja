@@ -47,6 +47,21 @@ def situar(icono, x, y):
     return bytes(b)
 
 
+def poner(fichero, icono, x, y, dibujo, columna, dash, os4):
+    """El icono en su sitio: (x, y), o en AmigaOS 4 el de color (tools/iconos_os4.py de Dash), en su casilla"""
+    if os4:
+        sys.path.insert(0, str(dash / "tools"))
+        import iconos_os4
+        svg = raiz / f"paquete/iconos/{dibujo}.svg"
+        # (el cajón, con sitio para sus tres iconos)
+        icono = iconos_os4.con_color(icono, svg if svg.exists() else dash / f"paquete/iconos/{dibujo}.svg",
+                                     iconos_os4.ventana(3, 1) if fichero.parent.name == "paquete-os4" else None)
+        icono = iconos_os4.situar(icono, columna, 0)
+    else:
+        icono = situar(icono, x, y)
+    fichero.write_bytes(icono)
+
+
 def main():
     os4 = "--aos4" in sys.argv                 # AmigaOS 4 (PowerPC): los programas, con ./dash --aos4
     args = [a for a in sys.argv[1:] if a != "--aos4"]
@@ -61,21 +76,25 @@ def main():
     shutil.rmtree(dest, ignore_errors=True)
     caj = dest / "Forja"
     caj.mkdir(parents=True)
-    (dest / "Forja.info").write_bytes(situar(info(cajon(), WBDRAWER), 10, 6))
+    poner(dest / "Forja.info", info(cajon(), WBDRAWER), 10, 6, "forja_cajon", 0, dash, os4)
     shutil.copy(build / "Forja", caj / "Forja")
     os.chmod(caj / "Forja", 0o755)
-    (caj / "Forja.info").write_bytes(situar(info(icono(), WBTOOL, pila=65536), 10, 6))
+    poner(caj / "Forja.info", info(icono(), WBTOOL, pila=65536), 10, 6, "forja", 0, dash, os4)
     # el Amiga lee ISO-8859-1: los LEEME, de UTF-8 a Latin-1
     for nombre, md in (("LEEME", "README.md"), ("README", "README.en.md")):
         (caj / nombre).write_bytes((raiz / md).read_text().encode("latin-1", "replace"))
-    (caj / "LEEME.info").write_bytes(situar(info(documento(), WBPROJECT, herramienta="SYS:Utilities/MultiView"), 90, 6))
-    (caj / "README.info").write_bytes(situar(info(documento(), WBPROJECT, herramienta="SYS:Utilities/MultiView"), 160, 6))
+    poner(caj / "LEEME.info", info(documento(), WBPROJECT, herramienta="SYS:Utilities/MultiView"), 90, 6, "documento", 1, dash, os4)
+    poner(caj / "README.info", info(documento(), WBPROJECT, herramienta="SYS:Utilities/MultiView"), 160, 6, "documento", 2, dash, os4)
     shutil.copy(raiz / "LICENSE", caj / "LICENSE")
     # la imagen del icono de los .forja (Forja la copia con icon_save y le pone su herramienta)
     sys.path.insert(0, str(raiz / "tools"))
     from plantillas import icono_proyecto
     (caj / "Iconos").mkdir()
-    (caj / "Iconos" / "proyecto.info").write_bytes(icono_proyecto())
+    proyecto = icono_proyecto()
+    if os4:
+        import iconos_os4
+        proyecto = iconos_os4.con_color(proyecto, raiz / "paquete/iconos/proyecto.svg")
+    (caj / "Iconos" / "proyecto.info").write_bytes(proyecto)
     # las extensiones (extensiones/<X>/: su manifiesto y su programa) en Forja/Extensiones/<X>/; git es una de ellas,
     # y lib/forja.dash para escribir más. Contar es el ejemplo: va en el repositorio, no en el paquete
     for d in sorted((raiz / "extensiones").iterdir()):
