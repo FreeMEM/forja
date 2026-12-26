@@ -333,7 +333,7 @@
               }
             ]
           },
-          { "type": "text", "name": "descripcion", "text": "" },
+          { "type": "text", "name": "descripcion", "text": "", "color": [150, 150, 160] },
           {
             "type": "hgroup",
             "children": [
