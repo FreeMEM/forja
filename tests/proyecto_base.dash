@@ -158,6 +158,10 @@ Main
         texto = pl_texto(tp, "main.dash")
         ver("plantilla " + tp + ": con Main y %NOMBRE%", str_contains(texto, "\nMain\n") and str_contains(texto, "%NOMBRE%"))
     end
+    # (las del cuadro Nuevo proyecto salen de PR_TIPOS, menos "otro"; "mui" se llamaba allí "aplicacion" y no la hallaba)
+    for tp in str_split(PR_TIPOS, "|")
+        ver("PR_TIPOS " + tp + ": con plantilla", tp == "otro" or pl_ficheros(tp) != "")
+    end
     ver("plantilla mui: su ventana", str_contains(pl_ficheros("mui"), "ventana.dashui") and str_contains(pl_texto("mui", "ventana.dashui"), "\"dashui\": 1"))
     ver("interpolación sin tocar", str_contains(pl_texto("orden", "main.dash"), "Print \"#" + "{c.lineas} \" + f"))
     ver("asm en la demo", str_contains(pl_texto("demo", "main.dash"), "    asm in a1 = tabla"))
