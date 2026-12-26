@@ -48,13 +48,16 @@ def situar(icono, x, y):
 
 
 def main():
-    version = sys.argv[1] if len(sys.argv) > 1 else "0.0"
-    dash = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.home() / "Projects/FreeMEMLang"
-    fragua = Path(sys.argv[3]) if len(sys.argv) > 3 else Path.home() / "Projects/fragua"
+    os4 = "--aos4" in sys.argv                 # AmigaOS 4 (PowerPC): los programas, con ./dash --aos4
+    args = [a for a in sys.argv[1:] if a != "--aos4"]
+    version = args[0] if args else "0.0"
+    dash = Path(args[1]) if len(args) > 1 else Path.home() / "Projects/FreeMEMLang"
+    fragua = Path(args[2]) if len(args) > 2 else Path.home() / "Projects/fragua"
+    compila = [str(dash / "dash"), *(["--aos4"] if os4 else [])]
     build = raiz / "build"
     build.mkdir(exist_ok=True)
-    subprocess.run([str(dash / "dash"), str(raiz / "src/main.dash"), "-o", str(build / "Forja")], check=True)
-    dest = build / "paquete"
+    subprocess.run([*compila, str(raiz / "src/main.dash"), "-o", str(build / "Forja")], check=True)
+    dest = build / ("paquete-os4" if os4 else "paquete")
     shutil.rmtree(dest, ignore_errors=True)
     caj = dest / "Forja"
     caj.mkdir(parents=True)
@@ -90,7 +93,7 @@ def main():
             continue
         ext = caj / "Extensiones" / d.name
         ext.mkdir(parents=True)
-        subprocess.run([str(dash / "dash"), str(fuente), "-o", str(ext / prog)], check=True)
+        subprocess.run([*compila, str(fuente), "-o", str(ext / prog)], check=True)
         os.chmod(ext / prog, 0o755)
         (ext / "manifiesto.txt").write_bytes(man.read_text().encode("latin-1", "replace"))
         if d.name == "Escenas":
@@ -98,7 +101,7 @@ def main():
             if not (fragua / "api/fragua.json").exists():
                 sys.exit("No encuentro Fragua en %s (su api/fragua.json): dalo como tercer argumento" % fragua)
             shutil.copy(fragua / "api/fragua.json", ext / "fragua.json")
-            subprocess.run([str(dash / "dash"), "escena.dash", "-o", str(ext / "Escena")], cwd=fragua / "tools", check=True)
+            subprocess.run([*compila, "escena.dash", "-o", str(ext / "Escena")], cwd=fragua / "tools", check=True)
             os.chmod(ext / "Escena", 0o755)
     (caj / "lib").mkdir()
     shutil.copy(raiz / "lib/forja.dash", caj / "lib/forja.dash")
@@ -111,7 +114,7 @@ def main():
     for d in sorted((build / "Extensiones").glob("*/Catalogs")):
         if (caj / "Extensiones" / d.parent.name).exists():
             shutil.copytree(d, caj / "Extensiones" / d.parent.name / "Catalogs")
-    lha = build / f"forja-{version}.lha"
+    lha = build / f"forja-{version}{'-os4' if os4 else ''}.lha"
     lha.unlink(missing_ok=True)
     subprocess.run(["/opt/amiga/bin/lha", "ao5q", str(lha), "Forja", "Forja.info"], cwd=dest, check=True)
     print(lha, lha.stat().st_size, "bytes")

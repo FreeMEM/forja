@@ -6794,6 +6794,11 @@ Main
         salida_anadir(tr(31, "Listo."), 2)
 
         mui_set_visible(v.barra_variables, false)     # la de abajo del panel de las variables, solo al depurar
+        # la primera vez, en una pantalla grande, tres cuartos de ella (sin esto MUI la abre lo más pequeña que cabe);
+        # luego, lo que MUI recuerde
+        if screen_width() >= 1024
+            mui_window_size(v.window, 75, 80)
+        end
         mui_window_open(v.window)
         abierta = true
         # los colores y la fuente (ENVARC:Forja/tema): lo que no se entiende, a la salida
