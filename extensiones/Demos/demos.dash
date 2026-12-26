@@ -1961,10 +1961,14 @@ func guardar_sync(como: Bool)
     ruta = sy_ruta
     if ruta == "" or como
         abrir_ventana()
-        if not file_save_dialog("Guardar las pistas", "#?.sync")
+        nombre = "pistas.sync"
+        if ruta != ""
+            nombre = nombre_de(ruta)
+        end
+        ruta = dialog_file_at("Guardar las pistas", "#?.sync", true, cajon_de(ruta), nombre)
+        if ruta == ""
             return
         end
-        ruta = file_fullpath()
         if not str_ends(str_lower(ruta), ".sync")
             ruta = ruta + ".sync"
         end

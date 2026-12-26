@@ -330,10 +330,10 @@ func tileset_led(h: Hoja)
     # (las pruebas, sin la petición de ficheros: ENV:FORJA_PRUEBA_TILESET con la ruta)
     ruta = env_get("FORJA_PRUEBA_TILESET")
     if ruta == ""
-        if not file_save_dialog(tr(259, "Tileset de LEDs"), "leds.iff")
+        ruta = sp_guardar_como(tr(259, "Tileset de LEDs"), "#?.iff", h.ruta, "leds.iff")
+        if ruta == ""
             return
         end
-        ruta = file_fullpath()
     end
     if mp_tileset_led(h.m, ruta, mp_cajon_de(h.ruta))
         h.cambiado = true
@@ -417,10 +417,8 @@ func guardar_en(h: Hoja, ruta: String) -> Bool
 end
 
 func guardar_como(h: Hoja) -> Bool
-    if not file_save_dialog(tr(21, "Guardar ") + h.nombre, "#?.fmap")
-        return false
-    end
-    return guardar_en(h, file_fullpath())
+    ruta = sp_guardar_como(tr(21, "Guardar ") + h.nombre, "#?.fmap", h.ruta, h.nombre)
+    return ruta != "" and guardar_en(h, ruta)
 end
 
 func guardar(h: Hoja) -> Bool

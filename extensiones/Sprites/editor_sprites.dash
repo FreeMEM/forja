@@ -345,10 +345,8 @@ func guardar_en(h: Hoja, ruta: String) -> Bool
 end
 
 func guardar_como(h: Hoja) -> Bool
-    if not file_save_dialog(tr(21, "Guardar ") + h.nombre, SP_PATRON)
-        return false
-    end
-    return guardar_en(h, file_fullpath())
+    ruta = sp_guardar_como(tr(21, "Guardar ") + h.nombre, SP_PATRON, h.ruta, h.nombre)
+    return ruta != "" and guardar_en(h, ruta)
 end
 
 func guardar(h: Hoja) -> Bool

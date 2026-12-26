@@ -3355,10 +3355,8 @@ func guardar_en(e: Escena, ruta0: String) -> Bool
 end
 
 func guardar_como(e: Escena) -> Bool
-    if not file_save_dialog(tr(1106, "Guardar ") + e.nombre, "#?.escena")
-        return false
-    end
-    return guardar_en(e, file_fullpath())
+    ruta = sp_guardar_como(tr(1106, "Guardar ") + e.nombre, "#?.escena", e.ruta, e.nombre)
+    return ruta != "" and guardar_en(e, ruta)
 end
 
 func guardar(e: Escena) -> Bool

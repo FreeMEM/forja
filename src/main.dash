@@ -410,7 +410,8 @@ func guardar_en(d: Documento, ruta: String) -> Bool
 end
 
 func guardar_como(d: Documento) -> Bool
-    if not file_save_dialog(tr(458, "Guardar ") + d.nombre, "#?.(dash|dashui)")
+    # (con su nombre puesto: si no, salía el del último fichero elegido, y se podía pisar)
+    if dialog_file_at(tr(458, "Guardar ") + d.nombre, "#?.(dash|dashui)", true, cajon_de(d.ruta), d.nombre) == ""
         return false
     end
     return guardar_en(d, file_fullpath())
@@ -1302,7 +1303,7 @@ func copiar_salida(solo_elegidas: Bool)
 end
 
 func guardar_salida()
-    if not file_save_dialog(tr(222, "Guardar la salida"), "#?.txt")
+    if dialog_file_at(tr(222, "Guardar la salida"), "#?.txt", true, proyecto_cajon, str_lower(tr(62, "SALIDA")) + ".txt") == ""
         return
     end
     ruta = file_fullpath()
