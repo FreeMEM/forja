@@ -179,6 +179,27 @@ Main
         n = n + 1
     end
     ver("Forja se cierra", window_find("Forja") == 0, "")
+    # un cajón con un .forja roto: lo dice una vez y sigue (lo reintentaba en cada evento, sin parar)
+    dir_create("DH0:Roto")
+    file_write_text("DH0:Roto/roto.forja", "{ \"forja\" 1")
+    file_write_text("DH0:Roto/main.dash", "Main\n    Print \"hola\"\nend\n")
+    run_command("Run >NIL: DH0:Forja/Forja DH0:Roto/main.dash")
+    ver("arranca con un .forja roto en el cajón", esperar_puerto(), "")
+    time_delay(100)
+    veces = str_split(rexx("SALIDA"), "roto.forja").length - 1
+    ver("y lo dice una vez", veces == 1, "#{veces}")
+    w = window_find("Forja")
+    if w != 0
+        window_found_activate(w)
+        time_delay(10)
+    end
+    input_key(0x10, 8)
+    n = 0
+    while n < 200 and window_find("Forja") != 0
+        time_delay(5)
+        n = n + 1
+    end
+    time_delay(50)
     if wb_open("DH0:Proyectos/Barras/Barras.forja")
         ver("Forja arranca desde el icono", esperar_puerto(), "")
         time_delay(50)
