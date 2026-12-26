@@ -5231,12 +5231,20 @@ func proyecto_abrir(ruta: String, con_principal: Bool) -> Bool
     return true
 end
 
-# El panel enseña un cajón con un .forja de otro proyecto (o no había): ese pasa a ser el proyecto
+# El panel enseña un cajón con un .forja de otro proyecto (o no había): ese pasa a ser el proyecto.
+# Uno roto o que ya no está se dice una vez, no en cada evento ni cada vez que se vuelve a la ventana (el cajón se relee)
+var proyecto_roto: String = ""
+
 func proyecto_al_dia()
     if proyecto_forja != "" and (proy == nil or str_lower(proy.cajon) != str_lower(proyecto_cajon))
-        if not proyecto_abrir(proyecto_forja, false)
-            proyecto_forja = ""     # (roto o borrado: se avisa una vez, no en cada evento; al releer el cajón, otra)
+        if pr_leer(proyecto_forja) != nil
+            proyecto_roto = ""
+            proyecto_abrir(proyecto_forja, false)
+        elif proyecto_roto != proyecto_forja + pr_error
+            proyecto_roto = proyecto_forja + pr_error
+            avisar(hueco2(tr(953, "No se puede abrir el proyecto %1: %2"), proyecto_forja, pr_error), 1)
         end
+        proyecto_forja = ""         # (hasta que el cajón se lea otra vez)
     end
 end
 
