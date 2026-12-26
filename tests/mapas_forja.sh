@@ -53,7 +53,7 @@ ch = capas[1][3]
 ok = (ancho, alto, tile, tileset, len(capas)) == (41, 20, 16, "tiles.iff", 3) and c[1 * 41 + 2] == 16387 \
     and c[3 * 41 + 4] == 2 and c[4 * 41 + 8] == 2 and capas[2][0] == "delante" \
     and capas[1][1] == 1 and ch[1 * 41 + 3] == 3 and sum(1 for x in ch if x) == 1 \
-    and [(o[0], o[1], o[2]) for o in objetos] == [(7 * 16, 2 * 16, "enemigo"), (2 * 16, 0, "jugador")]
+    and [(o[0], o[1], o[2]) for o in objetos] == [(7 * 16, 2 * 16, "enemy"), (2 * 16, 0, "player")]
 print("bien: el mapa guardado" if ok else "FALLO: el mapa guardado: %r" % ((ancho, alto, tile, tileset, [x[:2] for x in capas], c[41:50], [i for i, x in enumerate(ch) if x], objetos),))
 if ok:
     print("TODO BIEN")
