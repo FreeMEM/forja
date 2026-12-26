@@ -6803,6 +6803,10 @@ Main
         if screen_width() >= 1024
             mui_window_size(v.window, 75, 80)
         end
+        if en_ppc()
+            # (con la fuente del sistema, el doble de alta que Topaz 8, en la salida solo cabían dos líneas)
+            mui_weight(v.grupo_salida, 70)
+        end
         mui_window_open(v.window)
         abierta = true
         # los colores y la fuente (ENVARC:Forja/tema): lo que no se entiende, a la salida
