@@ -91,7 +91,13 @@ Main
         time_delay(10)
         ver("Seguir apagado no hace nada", env_get("FORJA_ESTADO") == "libre")
         pulsar(10)
-        ver("Compilar compila", esperar_estado("compilando", 50))
+        # (en una máquina rápida acaba antes de poder ver "compilando": vale lo que dice la salida)
+        compila = esperar_estado("compilando", 50)
+        t = file_read_text("RAM:forja-salida.txt")
+        if not compila and t != nil
+            compila = str_contains(t, "Compilado en")
+        end
+        ver("Compilar compila", compila)
         ver("y acaba", esperar_estado("libre", 1800))
         pulsar(12)
         ver("Depurar depura", esperar_estado("depurando", 1800))

@@ -45,11 +45,16 @@ var _tema_colores: {String: String} = {}
 var _tema_fuente: String = ""
 var _tema_usados: {String: Int} = {}
 
+# Si corre en un sistema de PowerPC (AmigaOS 4 o MorphOS): su exec es de la 50 en adelante, y la de AROS también
+func en_ppc() -> Bool
+    return library_version("exec.library") >= 50 and library_version("aros.library") <= 0
+end
+
 # La fuente que el usuario tiene elegida en las preferencias (1: la de ancho fijo, 2: la de las pantallas), abierta con
 # su tamaño o con el tope si es más grande (0: sin tope). Solo en AmigaOS 4 y MorphOS, donde Topaz 8 se queda pequeña y
 # lo normal son fuentes de trazo; 0 en los demás o si no se puede.
 func _fuente_sistema(cual: Int, tope: Int) -> Int
-    if library_version("exec.library") < 50
+    if not en_ppc()
         return 0
     end
     var f: Int = 0

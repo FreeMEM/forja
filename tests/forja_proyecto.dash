@@ -95,6 +95,10 @@ Main
     run_command("Run >NIL: DH0:Forja/Forja")
     ver("Forja contesta", esperar_puerto(), "")
     var tipos: [String] = ["orden", "commodity", "mui", "juego", "demo", "3d"]
+    if library_version("exec.library") >= 50
+        # (en AmigaOS 4 y MorphOS Forja no la crea: es ensamblador de 68000)
+        tipos = ["orden", "commodity", "mui", "juego", "3d"]
+    end
     var nombres: [String] = ["Contar", "Reloj", "Saludo", "Cueva", "Barras", "Cubo"]
     k = 0
     while k < tipos.length

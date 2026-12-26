@@ -5430,6 +5430,10 @@ func crear_proyecto(tipo: String, cajon: String, nombre: String) -> String
         pr_error = tr(966, "no hay esa plantilla")
         return ""
     end
+    if tipo == "demo" and en_ppc()
+        pr_error = tr(1115, "la demo lleva ensamblador de 68000 y usa los chips del Amiga clásico; aquí no se puede compilar")
+        return ""
+    end
     if not _nombre_valido(nombre)
         pr_error = tr(967, "el nombre lleva letras, cifras, - y _, empieza por una letra y tiene 24 como mucho")
         return ""

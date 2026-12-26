@@ -1,4 +1,4 @@
-## version $VER: Forja.catalog 1.0 (22.11.2026)
+## version $VER: Forja.catalog 1.0 (26.12.2026)
 ## language english
 ## codeset 0
 ;
@@ -1310,3 +1310,6 @@ Constant %1 added: there is no mui_wait_event loop to put its code in.
 MSG_1114
 Made the code of event %1 (%2).
 ; Creado el código del evento %1 (%2).
+MSG_1115
+the demo has 68000 assembler and uses the classic Amiga chips; it cannot be compiled here
+; la demo lleva ensamblador de 68000 y usa los chips del Amiga clásico; aquí no se puede compilar

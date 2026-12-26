@@ -1,4 +1,4 @@
-; Texts of /home/freemem/Projects/forja/.worktrees/remate/src/main.dash (tools/catalogo.py)
+; Texts of /home/freemem/Projects/forja/.worktrees/ppc/src/main.dash (tools/catalogo.py)
 ;
 MSG_1 (1//)
 No se puede leer 
@@ -872,3 +872,5 @@ MSG_1113 (1113//)
 Añadida la constante %1: no hay un bucle de mui_wait_event donde poner su código.
 MSG_1114 (1114//)
 Creado el código del evento %1 (%2).
+MSG_1115 (1115//)
+la demo lleva ensamblador de 68000 y usa los chips del Amiga clásico; aquí no se puede compilar
