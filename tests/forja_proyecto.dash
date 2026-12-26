@@ -95,11 +95,11 @@ Main
     run_command("Run >NIL: DH0:Forja/Forja")
     ver("Forja contesta", esperar_puerto(), "")
     var tipos: [String] = ["orden", "commodity", "mui", "juego", "demo", "3d"]
-    if library_version("exec.library") >= 50
-        # (en AmigaOS 4 y MorphOS Forja no la crea: es ensamblador de 68000)
-        tipos = ["orden", "commodity", "mui", "juego", "3d"]
-    end
     var nombres: [String] = ["Contar", "Reloj", "Saludo", "Cueva", "Barras", "Cubo"]
+    if library_version("exec.library") >= 50
+        # (la "demo" no se crea en AmigaOS 4 y MorphOS: es ensamblador de 68000; ahí Barras es otra orden, para el icono)
+        tipos[4] = "orden"
+    end
     k = 0
     while k < tipos.length
         nombre = nombres[k]
@@ -187,7 +187,8 @@ Main
         ver("Forja arranca desde el icono", esperar_puerto(), "")
         time_delay(50)
         ver("con el proyecto Barras", rexx("PROPIEDAD nombre") == "Barras", rexx("PROPIEDAD ruta"))
-        ver("y su main.dash", rexx("ABIERTO DH0:Proyectos/Barras/main.dash") == "1", "")
+        # (desde el icono, la ruta va con el nombre del volumen: en AmigaOS 4, "System:")
+        ver("y su main.dash", rexx("ABIERTO " + str_replace(rexx("PROPIEDAD ruta"), "Barras.forja", "main.dash")) == "1", rexx("PROPIEDAD ruta"))
         screen_save_png("DH0:Prueba/icono.png")
         w = window_find("Forja")
         if w != 0
