@@ -248,10 +248,15 @@ func act_consulta_hecha(r: Respuesta)
     act_url = ""
     act_tam = 0
     activos = json_get(j, "assets")
+    # (cada sistema, el suyo: con el del 68000, Dash dejaría de compilar para PowerPC)
+    tar = "dash-" + version + "-amiga.tar"
+    if en_ppc()
+        tar = "dash-" + version + "-os4.tar"
+    end
     i = 0
     while i < json_length(activos)
         a = json_at(activos, i)
-        if json_get_str(a, "name") == "dash-" + version + "-amiga.tar"
+        if json_get_str(a, "name") == tar
             act_url = json_get_str(a, "browser_download_url")
             act_tam = json_get_int(a, "size")
         end
