@@ -811,8 +811,34 @@ func programa_de(d: Documento) -> String
     return r
 end
 
+# El .dash con Main de un cajón, si solo hay uno (sin contar la prueba de F6 de Escenas): "" si no hay o hay varios
+func unico_con_main(cajon: String) -> String
+    n = dir_read(cajon)
+    var nombres: [String] = []
+    i = 0
+    while i < n
+        b = str_lower(dir_entry_name(i))
+        if str_ends(b, ".dash") and b != "prueba_escena.dash"
+            nombres.push(dir_entry_name(i))
+        end
+        i = i + 1
+    end
+    r = ""
+    for nom in nombres
+        t = file_read_text(ruta_unir(cajon, nom))
+        if t != nil and (str_starts(t, "Main") or str_contains(t, "\nMain"))
+            if r != ""
+                return ""
+            end
+            r = ruta_unir(cajon, nom)
+        end
+    end
+    return r
+end
+
 # El programa de un fichero que no lo es (un módulo, un sprite, un mapa): un .dash abierto con Main de su cajón o del
-# de encima; si no, el main.dash de esos cajones o del proyecto; si no, el primer .dash abierto con Main. "" si nada.
+# de encima; si no, el main.dash de esos cajones o del proyecto, o su único .dash con Main; si no, el primer .dash
+# abierto con Main. "" si nada.
 func programa_de_ruta(ruta: String) -> String
     cajon = cajon_de(ruta)
     var cajones: [String] = [cajon]
@@ -830,6 +856,10 @@ func programa_de_ruta(ruta: String) -> String
         end
         m = ruta_unir(c, "main.dash")
         if file_exists(m)
+            return m
+        end
+        m = unico_con_main(c)
+        if m != ""
             return m
         end
     end

@@ -966,7 +966,11 @@ func dibujar(x: Int, y: Int, ancho: Int, alto: Int)
         z_vista = [x + aw + 2, cuerpo_y, ancho - aw - iw - 4, cuerpo_h]
     end
     if z_vista[2] > 0
+        sin_zoom = e.zoom <= 0
         vs_dibujar(e, z_vista[0], z_vista[1], z_vista[2], z_vista[3], ver_formas)
+        if sin_zoom
+            dibujar_barra(e, x, ya, ancho)        # (recién abierta: el zoom lo acaba de elegir vs_dibujar, y ponía 0x)
+        end
         if foco == F_VISTA
             gfx_pen(tema.acento)
             gfx_rect(z_vista[0], z_vista[1], z_vista[0] + z_vista[2] - 1, z_vista[1])
@@ -1801,7 +1805,7 @@ func dibujar_lista(e: Escena)
         cx = x + 24 + font_text_width("AnimatedSprite2D  ")
         frase = api_corto(d)
         primera = api_ayuda(d)
-        p = str_find(primera, ".")
+        p = str_find(primera, ". ")           # (la primera frase; "(.fmap)" no la acaba)
         if p > 0
             primera = primera[0:p + 1]
         end
