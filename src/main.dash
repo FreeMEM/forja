@@ -5234,7 +5234,9 @@ end
 # El panel enseña un cajón con un .forja de otro proyecto (o no había): ese pasa a ser el proyecto
 func proyecto_al_dia()
     if proyecto_forja != "" and (proy == nil or str_lower(proy.cajon) != str_lower(proyecto_cajon))
-        proyecto_abrir(proyecto_forja, false)
+        if not proyecto_abrir(proyecto_forja, false)
+            proyecto_forja = ""     # (roto o borrado: se avisa una vez, no en cada evento; al releer el cajón, otra)
+        end
     end
 end
 
