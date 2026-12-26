@@ -73,7 +73,14 @@ Main
         time_delay(50 * 25)
         activar()
         input_key(0x21, AMIGA)
+        # (con 321 casas en pantalla, la tecla puede tardar en llegarle: hasta 60 s)
+        espera = 0
+        while espera < 60 and not file_exists("DH0:Prueba/titan/escena.tfe")
+            time_delay(50)
+            espera = espera + 1
+        end
         time_delay(50 * 5)
+        anotar("guardado a los #{espera} s")
         g = file_read_text("DH0:Prueba/titan/golpe.tfa")
         ver("golpe.tfa guardado", g != nil and str_starts(g, "TFA 1") and str_contains(g, "nombre golpe"), "#{g}")
         e = file_read_text("DH0:Prueba/titan/escena.tfe")
