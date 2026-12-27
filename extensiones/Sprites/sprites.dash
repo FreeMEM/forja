@@ -54,13 +54,22 @@ const SP_LED_PASO = 4
 var SP_LED_COLORES: [Int] = [0x40FF40, 0x00C8FF, 0xFF3030, 0xFFD000, 0xFF40E0]
 
 # La petición de "Guardar como" (la usan también Mapas y Escenas), en el cajón del documento y con su nombre puesto:
-# si no, sale el del último fichero elegido, y un mapa se podía guardar encima de su tileset. "" si se cancela
+# si no, sale el del último fichero elegido, y un mapa se podía guardar encima de su tileset. Uno que aún no tiene
+# nombre se pide con "", el campo vacío. Devuelve "" si se cancela
 func sp_guardar_como(titulo: String, patron: String, ruta: String, nombre: String) -> String
     i = ruta.length
     while i > 0 and ruta[i - 1:i] != "/" and ruta[i - 1:i] != ":"
         i = i - 1
     end
     return dialog_file_at(titulo, patron, true, ruta[0:i], nombre)
+end
+
+# El nombre que sale puesto al guardar: el suyo, o ninguno si aún no está guardado
+func sp_nombre_puesto(ruta: String, nombre: String) -> String
+    if ruta == ""
+        return ""
+    end
+    return nombre
 end
 
 # La paleta LED, como la pone led_palette de Fragua: el 0 negro y tres tonos por color (halo: 3/10 del color;

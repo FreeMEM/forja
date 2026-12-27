@@ -410,8 +410,13 @@ func guardar_en(d: Documento, ruta: String) -> Bool
 end
 
 func guardar_como(d: Documento) -> Bool
-    # (con su nombre puesto: si no, salía el del último fichero elegido, y se podía pisar)
-    if dialog_file_at(tr(458, "Guardar ") + d.nombre, "#?.(dash|dashui)", true, cajon_de(d.ruta), d.nombre) == ""
+    # (con su nombre puesto: si no, salía el del último fichero elegido, y se podía pisar; el que aún no tiene nombre,
+    # con el campo vacío: lo que se escribe se juntaba con "sin nombre.dash")
+    nombre = ""
+    if d.ruta != ""
+        nombre = d.nombre
+    end
+    if dialog_file_at(tr(458, "Guardar ") + d.nombre, "#?.(dash|dashui)", true, cajon_de(d.ruta), nombre) == ""
         return false
     end
     return guardar_en(d, file_fullpath())

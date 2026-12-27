@@ -3359,7 +3359,7 @@ func guardar_en(e: Escena, ruta0: String) -> Bool
 end
 
 func guardar_como(e: Escena) -> Bool
-    ruta = sp_guardar_como(tr(1106, "Guardar ") + e.nombre, "#?.escena", e.ruta, e.nombre)
+    ruta = sp_guardar_como(tr(1106, "Guardar ") + e.nombre, "#?.escena", e.ruta, sp_nombre_puesto(e.ruta, e.nombre))
     return ruta != "" and guardar_en(e, ruta)
 end
 

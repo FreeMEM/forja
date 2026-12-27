@@ -417,7 +417,7 @@ func guardar_en(h: Hoja, ruta: String) -> Bool
 end
 
 func guardar_como(h: Hoja) -> Bool
-    ruta = sp_guardar_como(tr(21, "Guardar ") + h.nombre, "#?.fmap", h.ruta, h.nombre)
+    ruta = sp_guardar_como(tr(21, "Guardar ") + h.nombre, "#?.fmap", h.ruta, sp_nombre_puesto(h.ruta, h.nombre))
     return ruta != "" and guardar_en(h, ruta)
 end
 
