@@ -411,12 +411,14 @@ end
 
 func guardar_como(d: Documento) -> Bool
     # (con su nombre puesto: si no, salía el del último fichero elegido, y se podía pisar; el que aún no tiene nombre,
-    # con el campo vacío: lo que se escribe se juntaba con "sin nombre.dash")
+    # con el campo vacío, que lo que se escribe se juntaba con "sin nombre.dash", y en el cajón del proyecto)
     nombre = ""
+    cajon = proyecto_cajon
     if d.ruta != ""
         nombre = d.nombre
+        cajon = cajon_de(d.ruta)
     end
-    if dialog_file_at(tr(458, "Guardar ") + d.nombre, "#?.(dash|dashui)", true, cajon_de(d.ruta), nombre) == ""
+    if dialog_file_at(tr(458, "Guardar ") + d.nombre, "#?.(dash|dashui)", true, cajon, nombre) == ""
         return false
     end
     return guardar_en(d, file_fullpath())
@@ -465,7 +467,7 @@ end
 func proyecto(ev: Int) -> Bool
     d = ed_actual()
     if ev == EV_NUEVO
-        ed_abrir_texto("sin nombre.dash", "", NUEVO)
+        ed_abrir_texto(tr(1116, "sin nombre") + ".dash", "", NUEVO)
     elif ev == EV_NUEVO_EXT
         nuevo_de_extension()
     elif ev == EV_ABRIR

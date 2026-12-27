@@ -1,4 +1,4 @@
-## version $VER: Forja.catalog 1.0 (26.12.2026)
+## version $VER: Forja.catalog 1.0 (27.12.2026)
 ## language english
 ## codeset 0
 ;
@@ -1313,3 +1313,6 @@ Made the code of event %1 (%2).
 MSG_1115
 the demo has 68000 assembler and uses the classic Amiga chips; it cannot be compiled here
 ; la demo lleva ensamblador de 68000 y usa los chips del Amiga clásico; aquí no se puede compilar
+MSG_1116
+untitled
+; sin nombre
