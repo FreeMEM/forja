@@ -351,7 +351,6 @@
       "id": 23,
       "size": [80, 70],
       "close": 258,
-      "background": [20, 20, 24],
       "root": {
         "type": "vgroup",
         "children": [
@@ -361,28 +360,28 @@
               {
                 "type": "columns", "columns": 2,
                 "children": [
-                  { "type": "label", "tr": 921, "text": "Nombre:", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 921, "text": "Nombre:" },
                   { "type": "string", "name": "nombre", "text": "", "max": 60 },
-                  { "type": "label", "tr": 932, "text": "Tipo:", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 932, "text": "Tipo:" },
                   { "type": "cycle", "name": "tipo", "tr": 933, "options": "Orden del Shell|Commodity|Aplicación MUI|Juego|Demo|3D con MiniGL|Otro" },
-                  { "type": "label", "tr": 934, "text": "Fichero principal:", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 934, "text": "Fichero principal:" },
                   {
                     "type": "hgroup",
                     "children": [
                       { "type": "string", "name": "principal", "text": "", "max": 200, "weight": 100 },
-                      { "type": "button", "name": "elegir_principal", "tr": 925, "label": "Elegir...", "event": 259, "weight": 0, "background": [44, 44, 52], "color": [220, 220, 210] }
+                      { "type": "button", "name": "elegir_principal", "tr": 925, "label": "Elegir...", "event": 259, "weight": 0 }
                     ]
                   },
-                  { "type": "label", "tr": 935, "text": "Ejecutable:", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 935, "text": "Ejecutable:" },
                   { "type": "string", "name": "ejecutable", "text": "", "max": 200 },
-                  { "type": "label", "tr": 936, "text": "Versión:", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 936, "text": "Versión:" },
                   { "type": "string", "name": "version", "text": "", "max": 30 },
-                  { "type": "label", "tr": 937, "text": "Icono del programa:", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 937, "text": "Icono del programa:" },
                   {
                     "type": "hgroup",
                     "children": [
                       { "type": "string", "name": "icono", "text": "", "max": 200, "weight": 100 },
-                      { "type": "button", "name": "elegir_icono", "tr": 925, "label": "Elegir...", "event": 260, "weight": 0, "background": [44, 44, 52], "color": [220, 220, 210] }
+                      { "type": "button", "name": "elegir_icono", "tr": 925, "label": "Elegir...", "event": 260, "weight": 0 }
                     ]
                   }
                 ]
@@ -390,30 +389,30 @@
               {
                 "type": "columns", "columns": 2,
                 "children": [
-                  { "type": "label", "tr": 938, "text": "CPU:", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 938, "text": "CPU:" },
                   { "type": "cycle", "name": "cpu", "options": "68000|68020|68030|68040|68060" },
-                  { "type": "label", "tr": 939, "text": "FPU (--fpu):", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 939, "text": "FPU (--fpu):" },
                   { "type": "checkbox", "name": "fpu", "checked": false },
-                  { "type": "label", "tr": 940, "text": "Pila en bytes (0: la de siempre):", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 940, "text": "Pila en bytes (0: la de siempre):" },
                   { "type": "string", "name": "pila", "text": "", "max": 10 },
-                  { "type": "label", "tr": 941, "text": "Comprobar la memoria (--memcheck):", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 941, "text": "Comprobar la memoria (--memcheck):" },
                   { "type": "checkbox", "name": "memcheck", "checked": false },
-                  { "type": "label", "tr": 942, "text": "Perfil (--profile):", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 942, "text": "Perfil (--profile):" },
                   { "type": "checkbox", "name": "perfil", "checked": false },
-                  { "type": "label", "tr": 943, "text": "Por C con gcc (--gcc):", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 943, "text": "Por C con gcc (--gcc):" },
                   { "type": "checkbox", "name": "gcc", "checked": false },
-                  { "type": "label", "tr": 944, "text": "Más opciones:", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 944, "text": "Más opciones:" },
                   { "type": "string", "name": "opciones", "text": "", "max": 200 },
-                  { "type": "label", "tr": 1016, "text": "Tamaño máximo en bytes (0: sin tope):", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 1016, "text": "Tamaño máximo en bytes (0: sin tope):" },
                   { "type": "string", "name": "tope", "text": "", "max": 10 }
                 ]
               },
               {
                 "type": "columns", "columns": 2,
                 "children": [
-                  { "type": "label", "tr": 945, "text": "Argumentos al ejecutar:", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 945, "text": "Argumentos al ejecutar:" },
                   { "type": "string", "name": "argumentos", "text": "", "max": 300 },
-                  { "type": "label", "tr": 946, "text": "Argumentos al depurar:", "color": [220, 220, 210] },
+                  { "type": "label", "tr": 946, "text": "Argumentos al depurar:" },
                   { "type": "string", "name": "argumentos_depurar", "text": "", "max": 300 }
                 ]
               }
@@ -422,9 +421,9 @@
           {
             "type": "hgroup",
             "children": [
-              { "type": "button", "name": "pp_guardar", "tr": 947, "label": "_Guardar", "event": 257, "background": [44, 44, 52], "color": [220, 220, 210] },
+              { "type": "button", "name": "pp_guardar", "tr": 947, "label": "_Guardar", "event": 257 },
               { "type": "space" },
-              { "type": "button", "name": "pp_cancelar", "tr": 927, "label": "_Cancelar", "event": 258, "background": [44, 44, 52], "color": [220, 220, 210] }
+              { "type": "button", "name": "pp_cancelar", "tr": 927, "label": "_Cancelar", "event": 258 }
             ]
           }
         ]
