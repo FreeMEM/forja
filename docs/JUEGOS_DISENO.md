@@ -1,6 +1,7 @@
 # Biblioteca de juegos y editor de escenas: diseño
 
-Estado: decidido (sección 7). Fase 1 hecha el 2026-11-03: repo `~/Projects/fragua` (sección 8).
+Estado: decidido (sección 7). Fase 1 hecha el 2026-11-03 (sección 8); capa 2 hecha el 2026-11-17 en
+Fragua (sección 9).
 
 Lo pedido: una biblioteca de Dash para hacer juegos, como pygame. Va aparte de Forja y de Dash, con el bucle de
 juego, las físicas y las luces. Y en Forja, un editor de escenas con jerarquía de nodos, como Godot.
@@ -293,3 +294,37 @@ En `~/Projects/fragua` (repo local; falta crearlo en GitHub). API en inglés.
 - **Pendiente:** pintar con máscara más rápido programando el blitter (el del sistema hace varias pasadas por plano);
   probar `key_down` con una tecla de verdad.
 
+
+## 9. Capa 2 (hecha en Fragua, 2026-11-17)
+
+El plan, la bitácora y las medidas están en `docs/FRAGUA_LOOP.md` de Fragua. Lo que decide el diseño:
+
+- **Un solo struct `Node`** con un campo por tipo (`n.body`, `n.sprite`, `n.map`...): Dash no deja bajar de una
+  interfaz a su struct, y así `get_node()` da todo a mano. Los tipos llevan el sufijo `2D` (`Sprite2D`, `Body2D`,
+  `Camera2D`) y el orden de dibujo es `z_index`, para que quepan los 3D con MiniGL más adelante.
+- **Scripts y comportamientos con la interfaz `Script`** (`ready`, `process`, `physics_process`, `on_signal`, sin
+  guion bajo: `./dash` hace privados de módulo los métodos con `_`). Un nodo tiene un script y varios
+  comportamientos.
+- **Programar sin programar (pedido del usuario, 2026-11-17), a medio camino entre GameMaker y Godot.** Tres
+  escalones que no se excluyen:
+  1. *Comportamientos listos* (`Platformer`, `EightWay`, `Vehicle`, `Bullet`, `Shooter`, `Follow`, `Patrol`,
+     `Sine`, `BounceEdges`, `Wrap`, `DestroyOffscreen`, `Health`, `Damage`, `Pickup`, `Draggable`, `Blink`), cada
+     uno con sus propiedades.
+  2. *Eventos y acciones* guardados en la escena: "al llegar esta señal (y si el otro es del grupo X) → sumar 10 a
+     puntos, sonar, quitar este". `tools/escena.py` (y luego Forja) los convierte en Dash legible.
+  3. *Scripts de Dash*, como en Godot.
+- **Propiedades exportadas:** `api/fragua.json` dice, de cada nodo, comportamiento y acción, sus propiedades con
+  tipo, valor por defecto, rango y ayuda en castellano e inglés, y sus señales. Es la fuente del inspector, de la
+  ayuda y del autocompletado del editor de Forja, y de la referencia de Fragua (`tools/gen_referencia.py`).
+- **Escenas, forma B:** formato `.escena` en `docs/ESCENAS.md` de Fragua; `tools/escena.py` es el conversor de
+  referencia (con pruebas). Una escena da `scene_nombre() -> Node`; los mapas ponen escenas en sus objetos
+  (`spawn`); la proyección (`"flat"` o `"iso"`) es de la escena.
+- **Isométrico de primera:** coordenadas de mundo en el plano (choques como siempre), pantalla proyectada, mapa de
+  rombos, orden por profundidad y `elevation`.
+- **Lo que manda el Amiga** (medido a velocidad real): en un A1200 sin Fast caben unos 6 sprites BOB o 60 nodos
+  que piensan por fotograma de 50 Hz; en un A500, 1 o 2 sprites o 10 nodos. Lo caro es pintar con máscara (el
+  sistema). Fragua para los nodos lejos de la cámara, deja ir a 25 fotogramas con la física a 50 y usa sprites de
+  hardware. Lo que falta en Dash para más (blitter propio, recorte, scroll de hardware, el camino directo más
+  rápido) está en `FRAGUA_LOOP.md`.
+- **Cámara por pantallazos** mientras Dash no tenga scroll de hardware; el tutorial de la moto (scroll largo y
+  suave) lo necesita.
